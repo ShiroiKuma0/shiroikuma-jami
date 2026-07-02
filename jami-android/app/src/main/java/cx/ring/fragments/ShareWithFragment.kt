@@ -32,22 +32,14 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
-import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.SearchView
 import androidx.core.database.getLongOrNull
 import androidx.core.database.getStringOrNull
 import androidx.core.view.MenuProvider
 import androidx.core.view.doOnNextLayout
-import androidx.core.view.children
-import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.activityViewModels
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.RecyclerView.Adapter
@@ -57,12 +49,11 @@ import com.bumptech.glide.load.engine.GlideException
 import com.bumptech.glide.request.RequestListener
 import com.bumptech.glide.request.target.Target
 import com.google.android.material.card.MaterialCardView
-import com.google.android.material.chip.Chip
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import cx.ring.R
 import cx.ring.adapters.SmartListAdapter
+import cx.ring.client.AccountAdapter
 import cx.ring.client.HomeActivity
-import cx.ring.client.MediaViewerActivity
 import cx.ring.databinding.FragSharewithBinding
 import cx.ring.utils.BitmapUtils
 import cx.ring.utils.BitmapUtils.getColorFromAttribute
@@ -70,7 +61,8 @@ import cx.ring.utils.ContentUri
 import cx.ring.utils.ContentUri.getShareItems
 import cx.ring.utils.ConversationPath
 import cx.ring.viewholders.SmartListViewHolder.SmartListListeners
-import cx.ring.viewmodel.ContactListShareViewModel
+import cx.ring.views.AvatarDrawable
+import cx.ring.views.PreviewVideoView
 import dagger.hilt.android.AndroidEntryPoint
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
 import io.reactivex.rxjava3.core.Single
@@ -78,19 +70,18 @@ import io.reactivex.rxjava3.disposables.CompositeDisposable
 import io.reactivex.rxjava3.schedulers.Schedulers
 import io.reactivex.rxjava3.subjects.BehaviorSubject
 import io.reactivex.rxjava3.subjects.Subject
+import net.jami.model.Account
 import net.jami.model.Conversation
+import net.jami.model.Profile
+import net.jami.services.AccountService
 import net.jami.services.ContactService
 import net.jami.services.ConversationFacade
-import net.jami.services.AccountService
-import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @AndroidEntryPoint
 class ShareWithFragment : Fragment() {
     private val mDisposable = CompositeDisposable()
-    private val contactListShare: ContactListShareViewModel by activityViewModels()
-    private var shareDialog: AlertDialog? = null
 
     @Inject
     @Singleton
@@ -101,7 +92,12 @@ class ShareWithFragment : Fragment() {
     lateinit var mContactService: ContactService
 
     @Inject
+    @Singleton
     lateinit var mAccountService: AccountService
+
+    // The "from" account driving the conversation list; seeded with the globally current account,
+    // switchable from the shareAccountRow without touching the global selection.
+    private val selectedAccount: BehaviorSubject<Account> = BehaviorSubject.create()
 
     private var mPendingIntent: Intent? = null
     private var adapter: SmartListAdapter? = null
@@ -109,12 +105,6 @@ class ShareWithFragment : Fragment() {
     private var searchView: SearchView? = null
 
     private val query: Subject<String> = BehaviorSubject.createDefault("")
-
-    private val sharingBackPressedCallback = object : OnBackPressedCallback(false) {
-        override fun handleOnBackPressed() {
-            Toast.makeText(requireContext(), R.string.contact_lists_sharing, Toast.LENGTH_SHORT).show()
-        }
-    }
 
     private val searchBackPressedCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
@@ -155,7 +145,6 @@ class ShareWithFragment : Fragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         adapter = SmartListAdapter(null, object : SmartListListeners {
             override fun onItemClick(item: Conversation) {
-                if (contactListShare.state.value != ContactListShareViewModel.State.Idle) return
                 mPendingIntent?.let { intent ->
                     mPendingIntent = null
                     intent.putExtras(ConversationPath.toBundle(item.accountId, item.uri))
@@ -171,6 +160,7 @@ class ShareWithFragment : Fragment() {
         val binding = FragSharewithBinding.inflate(inflater).apply {
             shareList.layoutManager = LinearLayoutManager(inflater.context)
             shareList.adapter = adapter
+            shareAccountRow.setOnClickListener { pickShareAccount() }
             this@ShareWithFragment.binding = this
         }
         val activity: Activity? = activity
@@ -184,78 +174,14 @@ class ShareWithFragment : Fragment() {
         val context = binding.root.context
         mPendingIntent?.let { intent ->
             val height = context.resources.getDimensionPixelSize(R.dimen.share_preview_height)
-            binding.mediaList.adapter = ShareMediaAdapter(intent.getShareItems(context), height)
+            binding.mediaList.adapter = ShareMediaAdapter(intent.getShareItems(context), height, mDisposable)
         }
         return binding.root
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                contactListShare.state.collect { state ->
-                    val binding = binding ?: return@collect
-                    val sending = state == ContactListShareViewModel.State.Sending
-                    binding.contactListShareProgress.isVisible = sending
-                    binding.shareLists.children.forEach { it.isEnabled = !sending }
-                    sharingBackPressedCallback.isEnabled = sending
-                    when (state) {
-                        is ContactListShareViewModel.State.Finished -> {
-                            if (state.failed == 0) {
-                                Toast.makeText(requireContext(), resources.getQuantityString(
-                                    R.plurals.contact_lists_share_success, state.sent, state.sent
-                                ), Toast.LENGTH_LONG).show()
-                                requireActivity().finish()
-                            } else showShareFailure(resources.getQuantityString(
-                                R.plurals.contact_lists_share_partial, state.sent, state.sent, state.failed
-                            ))
-                        }
-                        ContactListShareViewModel.State.Failed -> showShareFailure(getString(R.string.contact_lists_share_failure))
-                        else -> Unit
-                    }
-                }
-            }
-        }
-    }
-
-    private fun showShareFailure(message: String) {
-        shareDialog?.setOnDismissListener(null)
-        shareDialog?.dismiss()
-        shareDialog = MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.contact_lists_share_title)
-            .setMessage(message)
-            .setPositiveButton(android.R.string.ok, null)
-            .setOnDismissListener { contactListShare.clearResult() }
-            .show()
-    }
-
-    private fun confirmContactListShare(accountId: String, listName: String) {
-        if (contactListShare.state.value != ContactListShareViewModel.State.Idle) return
-        val recipients = mAccountService.getAccount(accountId)?.getContactsInList(listName).orEmpty()
-        if (recipients.isEmpty()) {
-            Toast.makeText(requireContext(), R.string.contact_lists_share_empty, Toast.LENGTH_SHORT).show()
-            return
-        }
-        val items = ContentUri.sanitizeShareIntent(requireActivity(), checkNotNull(mPendingIntent))
-            .getShareItems(requireContext())
-        val confirmed = recipients.map { it.uri.uri }.toSet()
-        shareDialog?.dismiss()
-        shareDialog = MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.contact_lists_share_title)
-            .setMessage(resources.getQuantityString(
-                R.plurals.contact_lists_share_confirm, recipients.size, recipients.size, listName
-            ))
-            .setPositiveButton(R.string.contact_lists_share_action) { _, _ ->
-                contactListShare.share(accountId, listName, confirmed, items)
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
     }
 
     override fun onAttach(context: Context) {
         super.onAttach(context)
         requireActivity().onBackPressedDispatcher.addCallback(this, searchBackPressedCallback)
-        requireActivity().onBackPressedDispatcher.addCallback(this, sharingBackPressedCallback)
     }
 
     override fun onStart() {
@@ -264,33 +190,45 @@ class ShareWithFragment : Fragment() {
             requireActivity().finish()
             return
         }
+        if (selectedAccount.value == null)
+            mDisposable.add(mConversationFacade.currentAccountSubject.firstElement()
+                .subscribe { account -> selectedAccount.onNext(account) })
+        mDisposable.add(selectedAccount
+            .switchMap { account -> mAccountService.getObservableAccountProfile(account.accountId) }
+            .observeOn(AndroidSchedulers.mainThread())
+            .subscribe { profile ->
+                binding?.shareAccountAvatar?.setImageDrawable(AvatarDrawable.build(
+                    requireContext(), profile.first, profile.second, true,
+                    profile.first.presenceStatus))
+                binding?.shareAccountName?.text = "${accountTitle(profile.first, profile.second)}  ▾"
+            })
         mDisposable.add(mConversationFacade
-            .getFullConversationList(mConversationFacade.currentAccountSubject, query)
+            .getFullConversationList(selectedAccount, query)
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe { list -> adapter?.update(list) })
-        mDisposable.add(mConversationFacade.currentAccountSubject
-            .switchMap { account -> account.contactLists.map { account to it } }
-            .distinctUntilChanged()
-            .observeOn(AndroidSchedulers.mainThread())
-            .subscribe({ (account, listNames) ->
-                val binding = binding ?: return@subscribe
-                binding.listScroll.isVisible = listNames.isNotEmpty()
-                binding.contactListShareHeader.isVisible = listNames.isNotEmpty()
-                binding.shareLists.removeAllViews()
-                for (listName in listNames) {
-                    val chip = (layoutInflater.inflate(R.layout.item_contact_list, binding.shareLists, false) as Chip).apply {
-                        text = listName
-                        isCheckable = false
-                        isEnabled = contactListShare.state.value != ContactListShareViewModel.State.Sending
-                        contentDescription = getString(R.string.contact_lists_share_chip, listName)
-                        setOnClickListener { confirmContactListShare(account.accountId, listName) }
-                    }
-                    binding.shareLists.addView(chip)
+    }
+
+    private fun accountTitle(account: Account, profile: Profile): String =
+        profile.displayName.orEmpty().ifEmpty {
+            account.registeredName.ifEmpty {
+                account.alias.orEmpty().ifEmpty { account.displayUri ?: "" }
+            }
+        }
+
+    private fun pickShareAccount() {
+        mDisposable.add(mAccountService.observableAccountList.firstElement().subscribe { accounts ->
+            MaterialAlertDialogBuilder(requireContext(), R.style.ShiroikumaDialog)
+                .setTitle(getString(R.string.account_selection))
+                .setAdapter(
+                    AccountAdapter(requireContext(), accounts, mDisposable, mAccountService, mConversationFacade)
+                ) { _, index ->
+                    // The adapter appends an "add account" row; ignore it here.
+                    if (index < accounts.size) selectedAccount.onNext(accounts[index])
                 }
-            }, { error ->
-                android.util.Log.e("ShareWith", "Cannot load contact list recipients", error)
-                Toast.makeText(requireContext(), R.string.generic_error, Toast.LENGTH_SHORT).show()
-            }))
+                .show().apply {
+                    window?.setBackgroundDrawable(requireContext().getDrawable(R.drawable.dialog_black_yellow))
+                }
+        })
     }
 
     override fun onStop() {
@@ -303,36 +241,25 @@ class ShareWithFragment : Fragment() {
         mPendingIntent = requireActivity().intent
     }
 
-    override fun onDestroyView() {
-        shareDialog?.setOnDismissListener(null)
-        shareDialog?.dismiss()
-        shareDialog = null
-        binding?.shareList?.adapter = null
-        binding?.mediaList?.adapter = null
-        binding = null
-        super.onDestroyView()
-    }
-
     override fun onDestroy() {
         super.onDestroy()
         mPendingIntent = null
         adapter = null
     }
 
-    class ShareMediaViewHolder(itemView: View): RecyclerView.ViewHolder(itemView) {
+    class ShareMediaViewHolder(itemView: View, parentDisposable: CompositeDisposable): RecyclerView.ViewHolder(itemView) {
         private val cardView: MaterialCardView = itemView as MaterialCardView
-        private val glide = Glide.with(itemView)
         private val mediaImage: ImageView = itemView.findViewById(R.id.previewImage)
         private val mediaText: TextView = itemView.findViewById(R.id.previewText)
-        private val mediaVideo: ImageView = itemView.findViewById(R.id.previewVideo)
+        private val mediaVideo: PreviewVideoView = itemView.findViewById(R.id.previewVideo)
         private val mediaDocument: ViewGroup = itemView.findViewById(R.id.previewDocumentLayout)
         private val mediaDocumentTitle: TextView = itemView.findViewById(R.id.previewDocumentTitle)
         private val mediaDocumentSize: TextView = itemView.findViewById(R.id.previewDocumentSize)
         private val colorLow = getColorFromAttribute(cardView.context, com.google.android.material.R.attr.colorSurfaceContainerLow)
-        private val disposable = CompositeDisposable()
+        val disposable = CompositeDisposable().apply { parentDisposable.add(this) }
 
         fun bind(item: ContentUri.ShareItem, maxHeight: Int) {
-            recycle()
+            disposable.clear()
             mediaVideo.visibility = View.GONE
             mediaImage.visibility = View.GONE
             mediaText.visibility = View.GONE
@@ -340,14 +267,14 @@ class ShareWithFragment : Fragment() {
             cardView.setCardBackgroundColor(colorLow)
             cardView.layoutTransition = null
             when {
-                item.data == null && item.type.startsWith("text/") && item.text != null -> {
+                item.type.startsWith("text/") && item.text != null -> {
                     mediaText.visibility = View.VISIBLE
                     mediaText.text = item.text
                 }
                 item.type.startsWith("image/") -> {
                     mediaDocument.visibility = View.VISIBLE
                     mediaImage.visibility = View.VISIBLE
-                    glide
+                    Glide.with(itemView)
                         .load(item.data)
                         .fallback(R.drawable.baseline_warning_24)
                         .addListener(object : RequestListener<Drawable?> {
@@ -365,17 +292,13 @@ class ShareWithFragment : Fragment() {
                         .into(mediaImage)
 
                 }
-                item.type.startsWith("video/") && item.data != null -> {
-                    val uri = item.data
+                item.type.startsWith("video/") -> {
                     mediaVideo.visibility = View.VISIBLE
-                    glide.asBitmap().load(uri).centerCrop().into(mediaVideo)
-                    mediaVideo.setOnClickListener {
-                        val context = itemView.context
-                        context.startActivity(Intent(context, MediaViewerActivity::class.java)
-                            .setAction(Intent.ACTION_VIEW)
-                            .setDataAndType(uri, item.type)
-                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
-                    }
+                    try {
+                        mediaVideo.setVideoURI(item.data!!)
+                        mediaVideo.start()
+                    } catch (_: Exception) {}
+                    mediaVideo.setOnCompletionListener { mediaVideo.start() }
                 }
                 else -> {
                     val documentInfo = try {
@@ -422,16 +345,18 @@ class ShareWithFragment : Fragment() {
 
         fun recycle() {
             disposable.clear()
-            mediaVideo.setOnClickListener(null)
-            glide.clear(mediaVideo)
-            glide.clear(mediaImage)
+            mediaVideo.setOnCompletionListener(null)
+            try {
+                mediaVideo.stopPlayback()
+            } catch (_: Exception) {}
+            mediaVideo.setVideoURI(null)
             mediaImage.setImageDrawable(null)
         }
     }
 
-    class ShareMediaAdapter(val mediaList: List<ContentUri.ShareItem>, val maxHeight: Int) : Adapter<ShareMediaViewHolder>() {
+    class ShareMediaAdapter(val mediaList: List<ContentUri.ShareItem>, val maxHeight: Int, private val parentDisposable: CompositeDisposable) : Adapter<ShareMediaViewHolder>() {
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ShareMediaViewHolder =
-            ShareMediaViewHolder(LayoutInflater.from(parent.context).inflate(R.layout.item_share_media, parent, false))
+            ShareMediaViewHolder(LayoutInflater.from(parent.context).inflate(R.layout.item_share_media, parent, false), parentDisposable)
 
         override fun onBindViewHolder(holder: ShareMediaViewHolder, position: Int) {
             holder.bind(mediaList[position], maxHeight)
