@@ -15,10 +15,9 @@
   <string name="no_browser_app_installed">Aucun navigateur Web trouvé; installez-en un pour voir cette page</string>
   <string name="website_chooser_title">Voir le site web en utilisant...</string>
   <string name="license">Ce logiciel est fourni en l\'état, sans garantie d\'aucune sorte. Pour plus de détails, se référer à la <u>GNU General Public License version 3 ou plus récente</u></string>
-  <string name="description">Jami est un logiciel libre de communication universel qui respecte la vie privée et l\'intimité de ses utilisateurs.</string>
-  <string name="conversation_creation_error">Impossible de créer la conversation</string>
+  <string name="description">白い熊 GNU Jami est un logiciel libre de communication universel qui respecte la vie privée et l\'intimité de ses utilisateurs.</string>
   <string name="credits">Crédits</string>
-  <string name="pip_title">Conférence Jami</string>
+  <string name="pip_title">Conférence 白い熊 GNU Jami</string>
   <string name="call_service_description">Ce service est nécessaire pour garder vos appels en cours au premier plan. Il ne fonctionne que pendant les appels.</string>
   <string name="data_transfer_service_description">Ce service est nécessaire pour afficher des notifications persistantes lors des transferts de fichiers. Il ne s\'exécute que lors des transferts de fichiers.</string>
   <!--About dialog-->
@@ -39,21 +38,16 @@
   <string name="menu_item_account">Gérer votre compte</string>
   <string name="menu_item_settings">Paramètres</string>
   <string name="menu_item_app_settings">Paramètres de l\'application</string>
-  <string name="menu_item_account_settings">Paramètres Compte Jami</string>
+  <string name="menu_item_account_settings">Paramètres Compte 白い熊 GNU Jami</string>
   <string name="menu_item_extension_list">Paramètres des extensions</string>
   <string name="menu_item_share">Partager mon compte</string>
-  <string name="menu_item_about">À propos de Jami</string>
+  <string name="menu_item_about">À propos de 白い熊 GNU Jami</string>
   <string name="video_setting_title">Paramètres vidéo </string>
-  <string name="pref_conference_resolution_title">Résolution vidéo des conférences</string>
-  <string name="pref_conference_resolution_summary">Sélection : %1$s. S’applique aux nouvelles conférences hébergées depuis cet appareil.</string>
   <!--Dialing Fragment-->
   <string name="dial_number">Composer un numéro</string>
   <!--History Fragment-->
   <!--Home Fragment-->
   <string name="invitation_card_title">Invitations reçues</string>
-  <string name="joinable_feeds">Flux disponibles</string>
-  <string name="join_feed">Rejoindre</string>
-  <string name="joinable_feed_message">Vous avez reçu une invitation à rejoindre le flux %1$s.</string>
   <plurals name="home_conferences_title">
     <item quantity="one">%d conversation</item>
     <item quantity="many">%d conversations</item>
@@ -85,7 +79,7 @@
   <string name="notif_channel_background_service_descr">Autorise la réception d\'appels et de messages à n\'importe quel moment.</string>
   <string name="notif_group_calls">Appels</string>
   <string name="notif_inprogress_group_call">Appel en cours</string>
-  <string name="notif_background_service">Jami s\'exécute actuellement en arrière-plan</string>
+  <string name="notif_background_service">白い熊 GNU Jami s\'exécute actuellement en arrière-plan</string>
   <string name="notif_mark_as_read">Marquer comme lu</string>
   <string name="notif_dismiss">Ignorer</string>
   <string name="notif_reply">Répondre</string>
@@ -95,7 +89,7 @@
   <string name="notif_sync_title">Synchronisation des données en cours...</string>
   <string name="notif_location_title">Partager la localisation avec %1$s</string>
   <string name="notif_channel_reconnect">Synchronisation en arrière plan</string>
-  <string name="notif_reconnect_title">Jami se synchronise ...</string>
+  <string name="notif_reconnect_title">白い熊 GNU Jami se synchronise ...</string>
   <string name="location_share_contact">%1$s partage sa localisation avec vous</string>
   <string name="notif_location_multi_title">Partage de la position avec %1$d contacts</string>
   <string name="notif_location_remaining">%1$d minutes restantes</string>
@@ -116,7 +110,7 @@
   <string name="hist_out_call">Appel sortant de %1$s</string>
   <string name="call_duration">Dernier %s</string>
   <string name="call_on_hold">L\'appel est en attente</string>
-  <string name="start_error_title">Impossible de démarrer Jami !</string>
+  <string name="start_error_title">Impossible de démarrer 白い熊 GNU Jami !</string>
   <string name="action_call_accept">Prendre l\'appel</string>
   <string name="action_call_accept_audio">Accepter en audio</string>
   <string name="action_call_accept_video">Accepter en vidéo</string>
@@ -127,13 +121,6 @@
   <string name="action_call_end_accept">Accepter l\'appel entrant et raccrocher l\'appel courant</string>
   <string name="action_call_decline">Décliner</string>
   <string name="action_call_mic_mute">Rendre votre microphone muet</string>
-  <string name="action_call_mic_unmute">Réouvrir le microphone</string>
-  <string name="action_call_camera_on">Activer la caméra</string>
-  <string name="action_call_camera_off">Désactiver la caméra</string>
-  <string name="action_call_stop_screen_share">Arrêter le partage d’écran</string>
-  <string name="action_call_lower_hand">Baisser la main</string>
-  <string name="action_call_show_extensions">Afficher les extensions</string>
-  <string name="action_call_show_participants">Afficher les participants</string>
   <string name="action_load_extension">Charger le module d\'extension</string>
   <string name="ab_action_speakerphone">Activer le haut-parleur</string>
   <string name="ab_action_contact_add">Ajouter aux contacts</string>
@@ -145,75 +132,8 @@
   <string name="write_a_message">Écrire un message</string>
   <string name="scan_qr">Numériser le code QR</string>
   <string name="qr_code">Code QR</string>
-  <string name="qr_code_not_contact">QR code de contact Jami invalide</string>
-  <string name="conversation_filter_all">Tout</string>
-  <string name="contact_lists">Listes de contacts</string>
-  <string name="contact_lists_none">Aucune liste de contacts</string>
-  <string name="contact_lists_description">Organisez vos contacts en listes, par exemple pour vos amis ou votre famille. Les listes de contacts sont privées et synchronisées entre les appareils de votre compte.</string>
-  <string name="contact_lists_summary">Listes de contacts : %1$s</string>
-  <string name="contact_lists_more">+%1$d</string>
-  <string name="contact_lists_new">Nom de la nouvelle liste</string>
-  <string name="contact_lists_add">Nouvelle liste de contacts</string>
-  <string name="contact_lists_save">Sauvegarder</string>
-  <string name="contact_lists_invalid">Les noms de liste sont trop longs ou contiennent des caractères non valides.</string>
-  <string name="contact_lists_save_error">Impossible d’enregistrer les listes de contacts. Veuillez réessayer.</string>
-  <string name="contact_lists_assign">Ajouter des contacts à %1$s</string>
-  <string name="contact_lists_apply">Ajouter à une liste</string>
-  <string name="contact_lists_name_required">Saisissez un nom de liste.</string>
-  <string name="contact_lists_share_title">Partager avec une liste de contacts</string>
-  <string name="contact_lists_share_chip">Partager avec %1$s</string>
-  <string name="contact_lists_share_action">Envoyer à tout le monde</string>
-  <string name="contact_lists_share_empty">Cette liste ne contient aucun destinataire disponible.</string>
-  <string name="contact_lists_sharing">Partage avec les contacts de la liste…</string>
-  <string name="contact_lists_share_failure">Le partage n’a pas pu être terminé. Certains éléments ont peut-être déjà été envoyés. Vérifiez les conversations avant de réessayer.</string>
-  <plurals name="contact_lists_share_partial">
-    <item quantity="one">Partagé avec %1$d contact ; nombre de contacts n’ayant pas tout reçu : %2$d. Certains éléments leur ont peut-être déjà été envoyés. Vérifiez les conversations avant de réessayer.</item>
-    <item quantity="many">Partagé avec %1$d contacts ; nombre de contacts n’ayant pas tout reçu : %2$d. Certains éléments leur ont peut-être déjà été envoyés. Vérifiez les conversations avant de réessayer.</item>
-    <item quantity="other">Partagé avec %1$d contacts ; nombre de contacts n’ayant pas tout reçu : %2$d. Certains éléments leur ont peut-être déjà été envoyés. Vérifiez les conversations avant de réessayer.</item>
-  </plurals>
-  <plurals name="contact_lists_share_confirm">
-    <item quantity="one">Envoyer le contenu partagé individuellement à %1$d contact de « %2$s » ? Aucun groupe ne sera créé.</item>
-    <item quantity="many">Envoyer le contenu partagé individuellement à %1$d contacts de « %2$s » ? Aucun groupe ne sera créé.</item>
-    <item quantity="other">Envoyer le contenu partagé individuellement à %1$d contacts de « %2$s » ? Aucun groupe ne sera créé.</item>
-  </plurals>
-  <plurals name="contact_lists_share_success">
-    <item quantity="one">Partagé avec %d contact</item>
-    <item quantity="many">Partagé avec %d contacts</item>
-    <item quantity="other">Partagé avec %d contacts</item>
-  </plurals>
-  <string name="conversation_filter_groups">Groupes</string>
-  <string name="conversation_filter_feeds">Flux</string>
-  <string name="new_group">Nouveau groupe</string>
-  <string name="new_feed">Nouveau flux</string>
-  <string name="feed_creation_hint">Un espace dédié au partage d’annonces et de nouvelles.</string>
-  <string name="feed_conversation_name">Flux : %1$s</string>
-  <string name="feed_created">Flux créé</string>
-  <string name="feed_created_at">Flux créé, %1$s</string>
-  <string name="feed_name">Nom du flux</string>
-  <string name="create_feed">Créer un flux</string>
-  <string name="feed_details">Détails du flux</string>
-  <string name="feed_write_post">Rédiger une publication</string>
-  <string name="feed_write_comment">Rédiger un commentaire</string>
-  <string name="feed_comment">Commentaire</string>
-  <string name="feed_reply">Répondre</string>
-  <string name="feed_react">Réagir à la publication</string>
-  <string name="feed_comments_expanded">Commentaires développés</string>
-  <string name="feed_comments_collapsed">Commentaires réduits</string>
-  <string name="feed_open_photo">Ouvrir la photo</string>
-  <string name="feed_play_video">Lire la vidéo</string>
-  <string name="feed_post_timestamp">%1$s · %2$s</string>
-  <plurals name="feed_comment_count">
-    <item quantity="one">%d commentaire</item>
-    <item quantity="many">%d commentaires</item>
-    <item quantity="other">%d commentaires</item>
-  </plurals>
-  <string name="conversation_type_feed">Flux</string>
-  <string name="leave_feed">Quitter le flux</string>
-  <string name="leave_feed_title">Quitter ce flux ?</string>
-  <string name="leave_feed_message">Le flux sera retiré de votre liste de conversations.</string>
-  <string name="feed_edit_title">Modifier le titre du flux</string>
-  <string name="feed_edit_description">Modifier la description du flux</string>
-  <string name="feed_not_admin">Seuls les administrateurs peuvent modifier les informations de ce flux</string>
+  <string name="qr_code_not_contact">QR code de contact 白い熊 GNU Jami invalide</string>
+  <string name="new_group">Créer un nouveau groupe</string>
   <string name="ab_action_flipcamera">Changer de caméra</string>
   <string name="ab_action_hidepreview">Cacher la prévisualisation</string>
   <string name="remote_recording">%s En cours d\'enregistrement...</string>
@@ -242,18 +162,15 @@
   <string name="ringtone_error_size_too_big">Ce fichier est trop lourd. Le poids maximal est de %1$dKo.</string>
   <string name="ringtone_custom_prompt">Sélectionner une sonnerie personnalisée</string>
   <string name="ringtone_custom_label">Personnaliser</string>
-  <string name="ringtone_jami_tones">Les sonneries de Jami</string>
+  <string name="ringtone_jami_tones">Les sonneries de 白い熊 GNU Jami</string>
   <!--Read contacts permission-->
-  <string name="permission_dialog_read_contacts_message">Jami nécessite d\'avoir la permission \"Lire les contacts\" pour activer cette fonctionnalité. Veuillez la lui accorder.</string>
+  <string name="permission_dialog_read_contacts_message">白い熊 GNU Jami nécessite d\'avoir la permission \"Lire les contacts\" pour activer cette fonctionnalité. Veuillez la lui accorder.</string>
   <!--Write call log permission-->
-  <string name="permission_dialog_write_call_log_message">Jami doit avoir la permission \"Écrire un journal d\'appels\" pour activer cette fonctionnalité. Veuillez la lui accorder.</string>
+  <string name="permission_dialog_write_call_log_message">白い熊 GNU Jami doit avoir la permission \"Écrire un journal d\'appels\" pour activer cette fonctionnalité. Veuillez la lui accorder.</string>
   <!--Post notifications permission-->
   <string name="permission_dialog_post_notifications_title">Autoriser les notifications</string>
-  <string name="permission_dialog_post_notifications_message">Jami a besoin de l\'autorisation de notification pour vous signaler les appels et messages entrants, même lorsque l\'application est en arrière-plan. Sans elle, vous pourriez manquer des appels.</string>
-  <string name="permission_dialog_post_notifications_blocked_message">Les notifications sont désactivées pour Jami. Sans elles, vous manquerez les appels et messages entrants. Veuillez activer les notifications pour Jami dans les paramètres de l\'appareil.</string>
-  <string name="permission_dialog_local_network_title">Autoriser l’accès au réseau local</string>
-  <string name="permission_dialog_local_network_message">Jami a besoin d’accéder au réseau local pour connecter directement les appels aux appareils de votre réseau. Sans cet accès, les appels peuvent passer par un relais et être de moins bonne qualité.</string>
-  <string name="permission_dialog_local_network_blocked_message">L’accès au réseau local est désactivé pour Jami. Les appels vers les appareils de votre réseau peuvent passer par un relais et être de moins bonne qualité. Veuillez autoriser l’accès au réseau local pour Jami dans les paramètres de l’appareil.</string>
+  <string name="permission_dialog_post_notifications_message">白い熊 GNU Jami a besoin de l\'autorisation de notification pour vous signaler les appels et messages entrants, même lorsque l\'application est en arrière-plan. Sans elle, vous pourriez manquer des appels.</string>
+  <string name="permission_dialog_post_notifications_blocked_message">Les notifications sont désactivées pour 白い熊 GNU Jami. Sans elles, vous manquerez les appels et messages entrants. Veuillez activer les notifications pour 白い熊 GNU Jami dans les paramètres de l\'appareil.</string>
   <string name="permission_dialog_open_settings">Ouvrir les paramètres</string>
   <string name="permission_dialog_later">Plus tard</string>
   <!--QRCode Scan-->
@@ -315,7 +232,7 @@
   <string name="video_not_found">Fichier vidéo introuvable</string>
   <string name="conversation_preference_color">Couleur de la conversation</string>
   <string name="conversation_preference_emoji">Émoji de conversation</string>
-  <string name="conversation_type_contact">Contact Jami</string>
+  <string name="conversation_type_contact">Contact 白い熊 GNU Jami</string>
   <string name="conversation_type_private">Privé</string>
   <string name="conversation_type_group">Groupe</string>
   <string name="conversation_contact_invited">%1$s est invité à rejoindre la conversation.</string>
@@ -366,11 +283,11 @@
   <string name="prompt_new_password">Nouveau mot de passe</string>
   <string name="prompt_new_password_optional">Nouveau mot de passe (optionnel)</string>
   <string name="prompt_new_password_repeat">Confirmer le nouveau mot de passe</string>
-  <string name="account_create_title">Créer un compte Jami</string>
+  <string name="account_create_title">Créer un compte 白い熊 GNU Jami</string>
   <string name="prompt_new_username">Entrer un nouveau nom d\'utilisateur</string>
   <string name="prompt_hint_username">Nom d\'utilisateur</string>
-  <string name="help_password_choose">Choisir un mot de passe robuste dont vous vous rappellerez pour protéger votre compte Jami.</string>
-  <string name="help_password_enter">Saisissez le mot de passe principal de votre compte Jami.</string>
+  <string name="help_password_choose">Choisir un mot de passe robuste dont vous vous rappellerez pour protéger votre compte 白い熊 GNU Jami.</string>
+  <string name="help_password_enter">Saisissez le mot de passe principal de votre compte 白い熊 GNU Jami.</string>
   <string name="help_server_enter">Entrez l\'URL du serveur de gestion</string>
   <string name="pin_copied">Authentication code copied to clipboard.</string>
   <string name="copied_clipboard">Copié dans le presse-papier</string>
@@ -383,9 +300,6 @@
   <string name="hist_contact_blocked">Contact bloqué</string>
   <string name="hist_contact_unblocked">Contact débloqué</string>
   <string name="hist_invitation_received">Invitation reçue</string>
-  <string name="conversation_joined_date">A rejoint</string>
-  <string name="contact_added_date">Ajouté</string>
-  <string name="contact_removed_date">Supprimé</string>
   <!--Account summary-->
   <string name="profile">Profil</string>
   <string name="profile_name">Nom du profile</string>
@@ -405,7 +319,7 @@
   <string name="devices">Appareils liés</string>
   <string name="total_devices">Nombre total d\'appareils :</string>
   <!--Share fragment-->
-  <string name="share_message">Numériser ce code avec Jami</string>
+  <string name="share_message">Numériser ce code avec 白い熊 GNU Jami</string>
   <string name="share_message_no_account">Svp, sélectionnez le compte à partager</string>
   <string name="share_your_account_information">Partager mes informations de contact</string>
   <string name="share_contact_information">Partager les informations du contact</string>
@@ -497,8 +411,8 @@
   <string name="speech_recogniton_unavailable">La reconnaissance vocale n\'est pas disponible.</string>
   <string name="audio_permission_rationale_title">Autorisation audio nécessaire</string>
   <string name="camera_permission_rationale_title">Autorisation vidéo nécessaire</string>
-  <string name="audio_permission_rationale_message">Jami a besoin de l\'autorisation du microphone pour utiliser les fonctions de synthèse vocale et d\'enregistrement audio. Cette autorisation sera demandée à l\'étape suivante.</string>
-  <string name="camera_permission_rationale_message">Jami a besoin de l\'autorisation de la caméra pour enregistrer des vidéos et passer des appels vidéo. Cette autorisation sera demandée à l\'étape suivante.</string>
+  <string name="audio_permission_rationale_message">白い熊 GNU Jami a besoin de l\'autorisation du microphone pour utiliser les fonctions de synthèse vocale et d\'enregistrement audio. Cette autorisation sera demandée à l\'étape suivante.</string>
+  <string name="camera_permission_rationale_message">白い熊 GNU Jami a besoin de l\'autorisation de la caméra pour enregistrer des vidéos et passer des appels vidéo. Cette autorisation sera demandée à l\'étape suivante.</string>
   <string name="unable_to_start_recorder">Impossible de démarrer l\'enregistrement audio.</string>
   <string name="error_sharing_file">Une erreur s\'est produite en partageant un fichier.</string>
   <string name="error_opening_file">Une erreur s\'est produite en ouvrant le fichier.</string>
@@ -530,12 +444,6 @@
   <string name="bottomSheet_hangup_btn">Fin d’appel</string>
   <string name="bottomSheet_mute_microphone_btn">Micro</string>
   <string name="bottomSheet_sound_output_btn">Sons</string>
-  <string name="audio_output_dialog_title">Sortie audio</string>
-  <string name="audio_output_content_description">Sortie audio : %1$s</string>
-  <string name="audio_output_speaker">Haut-parleur</string>
-  <string name="audio_output_earpiece">Écouteur du téléphone</string>
-  <string name="audio_output_headset">Casque</string>
-  <string name="audio_output_bluetooth">Bluetooth</string>
   <string name="audio_output_mute">Couper le micro</string>
   <string name="bottomSheet_raiseHand_btn">Lever la main</string>
   <string name="camera_toggle_btn_description">Activer/désactiver la caméra</string>
@@ -561,19 +469,8 @@
   <string name="dialog_hint_description">Description</string>
   <string name="picker_title">Choisissez vos contacts</string>
   <string name="picker_btn">Choisissez vos contacts</string>
-  <string name="picker_close">Fermer le sélecteur de contacts</string>
-  <string name="picker_search_hint">Recherche des contacts</string>
-  <string name="picker_create_group">Créer un groupe</string>
-  <string name="picker_add_members">Ajouter des membres</string>
-  <string name="picker_no_matches">Aucun contact correspondant</string>
-  <string name="picker_remove_contact">Retirer %1$s</string>
-  <plurals name="picker_selection_count">
-    <item quantity="one">Sélection : %d</item>
-    <item quantity="many">Sélection : %d</item>
-    <item quantity="other">Sélection : %d</item>
-  </plurals>
   <string name="no_contact_to_add">Vous n\'avez pas de contact à ajouter</string>
-  <string name="bottomsheet_contact">Contact Jami\n%1$s</string>
+  <string name="bottomsheet_contact">Contact 白い熊 GNU Jami\n%1$s</string>
   <string name="bottomsheet_block">Bloquer le membre</string>
   <string name="bottomsheet_unblock">Débloquer le membre</string>
   <string name="error_open_no_app_found">Aucune application trouvée pour gérer le fichier %1$s</string>
@@ -581,7 +478,7 @@
   <string name="group_admin">Administrateur</string>
   <string name="group_member_blocked">Bloqué</string>
   <string name="group_member_invited">Invités</string>
-  <string name="share_contact_intent_title">Ajouter ce contact à Jami !</string>
+  <string name="share_contact_intent_title">Ajouter ce contact à 白い熊 GNU Jami !</string>
   <string name="share_contact_intent_body">Vous pouvez ajouter ce contact “%1$s” sur la plateforme de communication distribuée : %2$s</string>
   <!--JamiId-->
   <string name="jami_id_copy">Copier le JamiId</string>
@@ -593,8 +490,8 @@
   <string name="jami_id_looking_for_availability">Vérification de la disponibilité du nom d\'utilisateur...</string>
   <string name="jami_id_choose_username">Choisir un nom d\'utilisateur</string>
   <!--WelcomeJami-->
-  <string name="welcome_jami_title">Bienvenue sur Jami</string>
-  <string name="welcome_jami_description">Partagez votre identifiant Jami afin d\'être contacté plus facilement !</string>
+  <string name="welcome_jami_title">Bienvenue sur 白い熊 GNU Jami</string>
+  <string name="welcome_jami_description">Partagez votre identifiant 白い熊 GNU Jami afin d\'être contacté plus facilement !</string>
   <!--Conversation details-->
   <string name="details">Détails</string>
   <string name="secure_p2p_connection">Connexion pair à pair sécurisée</string>
@@ -605,7 +502,7 @@
   <string name="show_certificate">Montrer le certificat</string>
   <string name="mute_conversation">Mettre en sourdine</string>
   <!--Donation-->
-  <string name="donation_card_description">Si vous appréciez Jami et que vous croyez à notre mission, feriez-vous un don ?</string>
+  <string name="donation_card_description">Si vous appréciez 白い熊 GNU Jami et que vous croyez à notre mission, feriez-vous un don ?</string>
   <string name="donation_card_not_now">Pas maintenant</string>
   <string name="donation_donate">Donnez </string>
   <string name="donation_setting_title">Rappel de donation</string>
@@ -689,11 +586,11 @@ Veuillez patienter.</string>
   <string name="notif_channel_peer_tunnel">Services partagés</string>
   <string name="notif_channel_peer_tunnel_descr">Affiché lorsque des tunnels de services pairs sont actifs en arrière-plan.</string>
   <string name="notif_peer_tunnel_title">Services partagés actifs</string>
-  <string name="notif_peer_tunnel_text">Jami maintient vos connexions de services actives en arrière-plan</string>
+  <string name="notif_peer_tunnel_text">白い熊 GNU Jami maintient vos connexions de services actives en arrière-plan</string>
   <string name="notif_peer_tunnel_stop_all">Tout arrêter</string>
   <!--Exposed/Hosted services-->
   <string name="shared_services_settings_title">Services partagés</string>
-  <string name="shared_services_settings_description">Exposer des services locaux aux utilisateurs de Jami</string>
+  <string name="shared_services_settings_description">Exposer des services locaux aux utilisateurs de 白い熊 GNU Jami</string>
   <string name="shared_services_empty">Aucun service configuré</string>
   <string name="shared_services_add">Ajouter un service</string>
   <string name="shared_services_add_title">Ajouter un service partagé</string>
@@ -708,7 +605,7 @@ Veuillez patienter.</string>
   <string name="shared_services_port_invalid">Le port doit être compris entre 1 et 65535</string>
   <string name="shared_services_port">Port : %d</string>
   <string name="shared_services_no_description">Pas de description</string>
-  <string name="shared_services_empty_subtitle">Partagez des fichiers ou services locaux avec les utilisateurs de Jami</string>
+  <string name="shared_services_empty_subtitle">Partagez des fichiers ou services locaux avec les utilisateurs de 白い熊 GNU Jami</string>
   <string name="shared_services_more_options">Plus d\'options</string>
   <string name="shared_services_open_in_browser">Ouvrir dans le navigateur</string>
   <string name="shared_services_disconnect_all">Tout déconnecter</string>
@@ -737,81 +634,4 @@ Veuillez patienter.</string>
   <string name="shared_services_policy_specific">Contacts spécifiques</string>
   <string name="shared_services_allowed_contacts_hint">Contacts autorisés (séparés par des virgules)</string>
   <string name="shared_services_save">Sauvegarder</string>
-  <!--Collaborative documents-->
-  <string name="collab_documents">Documents</string>
-  <string name="collab_new_document">Nouveau document</string>
-  <string name="collab_untitled">Document sans titre</string>
-  <string name="collab_document_name_hint">Nom du document</string>
-  <string name="collab_create">Créer</string>
-  <string name="collab_rename">Renommer</string>
-  <string name="collab_open_error">Ce document n’a pas pu être ouvert.</string>
-  <string name="collab_no_documents">Aucun document n’a encore été rédigé dans cette conversation.</string>
-  <string name="collab_created_by">Créé par %1$s</string>
-  <string name="collab_editing_alone">Vous êtes la seule personne à modifier ce document</string>
-  <plurals name="collab_editing_others">
-    <item quantity="one">%1$d autre personne modifie ce document</item>
-    <item quantity="many">%1$d autres personnes modifient ce document</item>
-    <item quantity="other">%1$d autres personnes modifient ce document</item>
-  </plurals>
-  <string name="collab_history">Historique des versions</string>
-  <string name="collab_no_history">Ce document n’a pas encore de version enregistrée.</string>
-  <string name="collab_version_leave">Revenir à la version actuelle</string>
-  <string name="collab_version_shown">Version : %1$s</string>
-  <string name="collab_version_restore">Restaurer</string>
-  <string name="collab_version_restored">Le document a été restauré à cette version.</string>
-  <string name="collab_version_unchanged">Cette version est celle que vous possédez déjà.</string>
-  <string name="collab_version_restore_error">Impossible de restaurer cette version.</string>
-  <string name="collab_version_by">%1$s — %2$s</string>
-  <string name="collab_version_deltas">%1$s — %2$s, modifications : %3$d</string>
-  <string name="collab_link_title">Lier</string>
-  <string name="collab_link_hint">Adresse</string>
-  <string name="collab_link_add">Ajouter</string>
-  <string name="collab_link_remove">Supprimer</string>
-  <string name="collab_format_normal_text">Texte normal</string>
-  <string name="collab_format_default_font">Police par défaut</string>
-  <string name="collab_format_unavailable_font">Police indisponible</string>
-  <string name="collab_format_default_size">Taille par défaut</string>
-  <string name="collab_export">Exporter une copie locale</string>
-  <string name="collab_export_pdf">Exporter en PDF</string>
-  <string name="collab_export_html">Exporter en HTML</string>
-  <string name="collab_export_markdown">Exporter en Markdown</string>
-  <string name="collab_export_text">Exporter en texte brut</string>
-  <plurals name="collab_export_missing_images">
-    <item quantity="one">%1$d image de ce document n’a pas encore été reçue et ne figurera pas dans le fichier exporté.</item>
-    <item quantity="many">%1$d images de ce document n’ont pas encore été reçues et ne figureront pas dans le fichier exporté.</item>
-    <item quantity="other">%1$d images de ce document n’ont pas encore été reçues et ne figureront pas dans le fichier exporté.</item>
-  </plurals>
-  <string name="collab_export_anyway">Exporter quand même</string>
-  <string name="collab_export_error">Ce document n’a pas pu être exporté.</string>
-  <string name="collab_image_error">Cette image n’a pas pu être ajoutée.</string>
-  <string name="collab_image_too_large">Cette image est trop volumineuse pour être ajoutée à un document.</string>
-  <string name="collab_send_error">Vos modifications n’ont pas pu être envoyées.</string>
-  <string name="collab_editable_document">Document modifiable</string>
-  <string name="collab_create_error">Ce document n’a pas pu être créé.</string>
-  <string name="collab_remove">Supprimer</string>
-  <string name="collab_remove_title">Supprimer le document</string>
-  <string name="collab_remove_message">« %1$s » sera supprimé pour tous les membres de cette conversation. Cette action est irréversible.</string>
-  <string name="collab_remove_error">Ce document n’a pas pu être supprimé.</string>
-  <string name="collab_remove_locally_title">Supprimer de cet appareil</string>
-  <string name="collab_remove_locally_message">« %1$s » sera retiré de cet appareil uniquement. Les autres membres le conserveront et il sera téléchargé si vous l’ouvrez à nouveau.</string>
-  <string name="collab_remove_locally_error">Ce document n’a pas pu être retiré de cet appareil.</string>
-  <string name="collab_not_on_this_device">absent de cet appareil</string>
-  <string name="collab_document_removed">Document supprimé</string>
-  <string name="collab_document_removed_message">« %1$s » a été supprimé par son auteur.</string>
-  <string name="collab_document_removed_locally">Document supprimé de cet appareil</string>
-  <string name="collab_document_removed_locally_message">« %1$s » n’est plus sur cet appareil. Si vous l’ouvrez à nouveau, il sera téléchargé.</string>
-  <!--Threaded conversations-->
-  <string name="conversation_threaded_view">Affichage en fils de discussion</string>
-  <string name="conversation_threaded_view_summary">Afficher les réponses dans des fils de discussion. Ouvrez un fil pour le lire et y répondre</string>
-  <string name="conversation_thread_title">Fil de discussion</string>
-  <string name="conversation_thread_reply_hint">Répondre dans le fil de discussion</string>
-  <string name="conversation_thread_missing">Le message d’origine est indisponible. Revenez à la conversation pour continuer.</string>
-  <string name="conversation_thread_finding">Recherche du message dans l’historique de la conversation…</string>
-  <string name="conversation_thread_unavailable">Le message ou son message d’origine est indisponible.</string>
-  <string name="conversation_thread_close">Revenir à la conversation</string>
-  <plurals name="conversation_thread_replies">
-    <item quantity="one">%d commentaire</item>
-    <item quantity="many">%d commentaires</item>
-    <item quantity="other">%d commentaires</item>
-  </plurals>
 </resources>
