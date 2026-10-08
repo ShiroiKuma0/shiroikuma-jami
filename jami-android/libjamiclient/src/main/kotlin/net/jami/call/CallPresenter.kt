@@ -339,6 +339,15 @@ class CallPresenter @Inject constructor(
         mCallService.accept(conference.accountId, conference.id, hasVideo, videoSource)
     }
 
+    /**
+     * shiroikuma: silences a ringing incoming call — the ringtone and the vibration stop here
+     * while the call keeps ringing for the caller. Deliberately not a refusal.
+     */
+    fun silenceRinging() {
+        mCallService.muteRingTone(true)
+        mConference?.let { mNotificationService.silenceCallNotification(it.id) }
+    }
+
     fun hangupCall(hangupReason: HangupReason = HangupReason.LOCAL) {
         // Hang up the conference call if it exists.
         mConference?.let { conference ->
