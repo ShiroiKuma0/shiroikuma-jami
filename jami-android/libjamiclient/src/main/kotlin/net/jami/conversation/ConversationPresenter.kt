@@ -19,7 +19,6 @@ package net.jami.conversation
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.Observable
 import io.reactivex.rxjava3.core.Scheduler
-import io.reactivex.rxjava3.core.Single
 import io.reactivex.rxjava3.disposables.CompositeDisposable
 import io.reactivex.rxjava3.schedulers.Schedulers
 import io.reactivex.rxjava3.subjects.BehaviorSubject
@@ -58,7 +57,6 @@ class ConversationPresenter @Inject constructor(
 ) : RootPresenter<ConversationView>() {
     private var mConversation: Conversation? = null
     private var mConversationUri: Uri? = null
-    private var mAccountId: String? = null
     private var mConversationDisposable: CompositeDisposable? = null
     private val mVisibilityDisposable = CompositeDisposable().apply {
         mCompositeDisposable.add(this)
@@ -67,14 +65,18 @@ class ConversationPresenter @Inject constructor(
     private var searchQuerySubject: Subject<String>? = null
 
     fun init(conversationUri: Uri, accountId: String) {
-        if (conversationUri == mConversationUri && accountId == mAccountId) return
+        if (conversationUri == mConversationUri) return
         Log.w(TAG, "init $conversationUri $accountId")
         val settings = preferencesService.settings
         view?.setSettings(settings.enableLinkPreviews)
         mConversationUri = conversationUri
-        mAccountId = accountId
+        val tOpen = System.currentTimeMillis()
+        val tag = conversationUri.rawRingId.take(8)
+        net.jami.utils.SkTrace.log { "SK-OPENDIAG open conv=$tag" }
         mCompositeDisposable.add(conversationFacade.getAccountSubject(accountId)
+            .doOnSuccess { net.jami.utils.SkTrace.log { "SK-OPENDIAG account ready conv=$tag +${System.currentTimeMillis() - tOpen} ms" } }
             .flatMap { account: Account -> accountService.getConversationByUri(account, conversationUri).map { Pair(it, account) } }
+            .doOnSuccess { net.jami.utils.SkTrace.log { "SK-OPENDIAG conversation found conv=$tag mode=${it.first.mode.blockingFirst()} +${System.currentTimeMillis() - tOpen} ms" } }
             .flatMapObservable { (conversation: Conversation, account: Account) ->
                 conversation.mode.flatMap { conversationMode: Conversation.Mode ->
                     if (conversationMode === Conversation.Mode.Legacy)
@@ -89,6 +91,7 @@ class ConversationPresenter @Inject constructor(
             }
             .observeOn(uiScheduler)
             .subscribe({ (account, conversation) ->
+                net.jami.utils.SkTrace.log { "SK-OPENDIAG shown conv=$tag +${System.currentTimeMillis() - tOpen} ms" }
                 setConversation(account, conversation)
             }) { error: Throwable ->
                 view?.goToHome()
@@ -101,7 +104,6 @@ class ConversationPresenter @Inject constructor(
         super.unbindView()
         mConversation = null
         mConversationUri = null
-        mAccountId = null
         mConversationDisposable?.let { conversationDisposable ->
             conversationDisposable.dispose()
             mConversationDisposable = null
@@ -325,24 +327,16 @@ class ConversationPresenter @Inject constructor(
     }
 
     fun sendFile(file: File, replyTo: String? = null) {
-        val accountId = mAccountId
-        val conversationUri = mConversationUri
-        val target = mConversation?.let { Single.just(it) }
-            ?: if (accountId != null && conversationUri != null) {
-                conversationFacade.resolveConversation(accountId, conversationUri)
-            } else {
-                return
-            }
-        // A picked file must finish sending even if its composer is closed.
-        conversationFacade.enqueueOutgoing(
-            target.flatMapCompletable { conversation ->
-                conversationFacade.sendFile(conversation, conversation.uri, file, replyTo)
-            }.subscribeOn(Schedulers.io())
-        )
-            .observeOn(uiScheduler)
-            .subscribe({}, { error ->
-                reportMessagingError(error, Error.INVALID_FILE)
-            })
+        mCompositeDisposable.add(mConversationSubject.firstElement().subscribe({ conversation ->
+            // A picked file must finish sending even if its composer is closed.
+            conversationFacade.sendFile(conversation, conversation.uri, file, replyTo)
+                .observeOn(uiScheduler)
+                .subscribe({}, { error ->
+                    reportMessagingError(error, Error.INVALID_FILE)
+                })
+        }, { error ->
+            reportMessagingError(error, Error.INVALID_FILE)
+        }))
     }
 
     private fun reportMessagingError(error: Throwable, fallback: Error = Error.GENERIC_ERROR) {
@@ -543,13 +537,8 @@ class ConversationPresenter @Inject constructor(
     }
 
     fun shareLocation() {
-        mVisibilityDisposable.add(
-            mConversationSubject.firstElement()
-                .observeOn(uiScheduler)
-                .subscribe { conversation ->
-                    view?.startShareLocation(conversation.accountId, conversation.uri.uri)
-                }
-        )
+        mCompositeDisposable.add(mConversationSubject.firstElement()
+            .subscribe { conversation -> view?.startShareLocation(conversation.accountId, conversation.uri.uri) })
     }
 
     fun showExtensionListHandlers() {
