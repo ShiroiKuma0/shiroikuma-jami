@@ -29,7 +29,8 @@
     <string name="conn_state_offline">OFFLINE</string>
     <string name="conn_state_connected">připojeno</string>
     <string name="conn_state_reachable">dostupné</string>
-    <string name="conn_state_unreachable">nedosažitelný — zpráva vázne, zařízení vypnuté?</string>
+    <string name="conn_state_unreachable">offline — zpráva čeká, až se vrátí</string>
+    <string name="conn_state_no_answer">neodpovídá — zpráva čeká, zařízení spí?</string>
     <string name="conn_state_peer_offline">offline</string>
     <string name="conn_state_waiting">čeká…</string>
     <string name="conn_state_ice">vyjednávání (ICE)…</string>
