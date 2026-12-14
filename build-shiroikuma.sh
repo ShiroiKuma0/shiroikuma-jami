@@ -458,6 +458,11 @@ r bash -c 'grep -q SK-DIALPEER daemon/src/client/configurationmanager.cpp || (cd
 # libjami::switchProxyServer(accountId, proxy): replaces the proxy the account drew and cached for two weeks; the
 # app re-registers. cx.ring.utils.ProxyGuard decides when — an account must never stay on a proxy that refuses it.
 r bash -c 'grep -q SK-PROXYSWITCH daemon/src/client/configurationmanager.cpp || (cd daemon && patch -flp1) < patches/jami-proxy-switch.patch'
+# the ringback tone belongs to a ringing call (SK-RINGBACK, 2026-12-14; idempotent; daemon's OWN source: manager.cpp/.h,
+# call.cpp/.h). AFTER jami-diag-gate (manager.cpp; it uses sk_diag_on). A "ringing" that arrived in the instant of a
+# hang-up started the ringback after the hang-up had stopped it, and nothing stopped it again — the phone rang for
+# hours with no call. The guard tests call.cpp too: no other patch touches it, so a half-applied state shows there.
+r bash -c '(grep -q SK-RINGBACK daemon/src/manager.cpp && grep -q SK-RINGBACK daemon/src/call.cpp) || (cd daemon && patch -flp1) < patches/jami-ringback-owner.patch'
 
 # CONTRIB SANITY GATE (2026-08-08) — MUST sit between the patch steps and the build.
 #
