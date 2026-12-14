@@ -7,6 +7,29 @@ listed is built on top of stock.
 
 ---
 
+## 20261208-01+2026-12-09.16-33.g5e69006b+006 — 2026-12-14
+
+The phone no longer goes to sleep in the middle of building a connection.
+
+### 白い熊 GNU Jami
+
+#### 🔌 A connection that is being negotiated keeps the accounts awake
+
+- A peer asked the phone for a connection; on a network where the direct paths fail, the two sides
+  were still negotiating 27 seconds later when the background sleep switched the accounts off and
+  destroyed the connection. A message to that peer then waited nine minutes, until the peer asked
+  again.
+- Before the accounts go to sleep the app now asks the daemon whether any connection is in the
+  middle of its negotiation. While one is, it waits and looks again every three seconds, for at
+  most 45 seconds. A request that only waits for a sleeping peer's answer does not count, so a
+  wake is not prolonged by devices that do not answer
+  (`patches/dhtnet-negotiation-state.patch`).
+- With Settings → Diagnostics → “Connection attempts” on, the trace gets two lines per negotiation: the
+  addresses the peer offers, by kind, and at the end how long it took and which pair of addresses
+  won. With “Push wake decisions” on, each hold is written to the recovery log.
+
+---
+
 ## 20261208-01+2026-12-09.16-33.g5e69006b+005 — 2026-12-14
 
 The phone no longer rings on after a call that was hung up.
@@ -24,7 +47,7 @@ The phone no longer rings on after a call that was hung up.
   cannot be set back to “ringing” by a late report from one of the peer's devices; and whenever a
   call is removed while no call rings any more, the tone is stopped and its sound stream released
   (`patches/jami-ringback-owner.patch`). This is a defect of stock Jami.
-- With Settings → Diagnostics → Connections on, every start and stop of a tone is written to the
+- With Settings → Diagnostics → “Connection attempts” on, every start and stop of a tone is written to the
   trace with its call.
 
 #### 📞 The system is told who ended a call
