@@ -507,10 +507,15 @@ object ConnectionWatchdog {
             val (newly, restore) = PeerReachability.sync(acc.accountId, stuck)
             newly.forEach { uri ->
                 val wasAvailable = acc.getContactFromCache(uri).lastPresence == Contact.PresenceStatus.AVAILABLE
-                acc.presenceUpdate(uri, 0, "watchdog")   // gate holds it OFFLINE against stale re-announces
-                // Note AFTER the synthetic OFFLINE above (the gate wipes hadAvailable on raw 0).
+                // SK-BLUEWAIT: an announced peer keeps its blue dot; only the evidence is recorded.
                 if (wasAvailable) PeerReachability.noteHadAvailable(acc.accountId, uri)
-                log(c, "acct ${acc.accountId.take(6)}: peer ${uri.take(8)}… unreachable (msg stuck, no live channel) — dot red")
+                log(c, "acct ${acc.accountId.take(6)}: peer ${uri.take(8)}… unreachable (msg stuck, no live channel) — " +
+                    if (wasAvailable) "announced, not answering: dot stays blue" else "not announced: dot red")
+            }
+            // SK-BLUEWAIT: silent for LONG_SILENCE_MS although announced → shown as offline after all.
+            PeerReachability.dueForLongSilence(acc.accountId).forEach { uri ->
+                acc.presenceUpdate(uri, 1, "watchdog")   // the gate answers OFFLINE from now on
+                log(c, "acct ${acc.accountId.take(6)}: peer ${uri.take(8)}… announced but silent for ${PeerReachability.LONG_SILENCE_MS / 60_000}m — dot red")
             }
             restore.forEach { uri ->
                 acc.presenceUpdate(uri, 1, "watchdog")   // evidence gone + peer was announced → back to blue
