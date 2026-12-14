@@ -220,7 +220,7 @@ r bash -c 'om=daemon/contrib/src/opendht/rules.mak
 cp patches/opendht-proxy-connect-resilience.patch daemon/contrib/src/opendht/
 grep -q opendht-proxy-connect-resilience.patch "$om" || sed -i "s|^\t\$(MOVE)|\t\$(APPLY) \$(SRC)/opendht/opendht-proxy-connect-resilience.patch\n\t\$(MOVE)|" "$om"
 prev=opendht-proxy-connect-resilience
-for p in opendht-proxy-subscription-refresh opendht-proxy-subscription-diag opendht-push-refetch-hardening opendht-dht-message-stats-diag opendht-proxy-rx-stats opendht-suspend-aware-clock opendht-diag-gate; do
+for p in opendht-proxy-subscription-refresh opendht-proxy-subscription-diag opendht-push-refetch-hardening opendht-dht-message-stats-diag opendht-proxy-rx-stats opendht-suspend-aware-clock opendht-listen-request-cycle opendht-diag-gate; do
   cp "patches/$p.patch" daemon/contrib/src/opendht/
   grep -q "$p.patch" "$om" || sed -i "s|^\t\$(APPLY) \$(SRC)/opendht/$prev.patch\$|&\n\t\$(APPLY) \$(SRC)/opendht/$p.patch|" "$om"
   prev=$p
@@ -326,6 +326,11 @@ r bash -c 'd=daemon/contrib/build-aarch64-linux-android; if [ -d "$d/opendht" ] 
 # deliver?" acquittal reads, through jami-proxy-rx-stats.patch. Until then it parsed the SK-PROXYDIAG tick
 # out of logcat, so switching that diagnostic off (the default) silently disabled the acquittal.
 r bash -c 'd=daemon/contrib/build-aarch64-linux-android; if [ -d "$d/opendht" ] && ! grep -q SK-PROXYRX "$d/opendht/src/dht_proxy_client.cpp"; then (cd "$d/opendht" && patch -flp1) < patches/opendht-proxy-rx-stats.patch && rm -f "$d/.opendht"; fi'
+# opendht listen-request cycle (SK-REQCYCLE, 2026-12-14): sendListen's status callback captured the
+# request's own shared pointer, so no listen/subscribe/resubscribe request was ever freed — 64 KB of
+# read buffer each, the daemon's memory growing by about 20 MB an hour. Before the diag gate.
+r bash -c 'cp patches/opendht-listen-request-cycle.patch daemon/contrib/src/opendht/'
+r bash -c 'd=daemon/contrib/build-aarch64-linux-android; if [ -d "$d/opendht" ] && ! grep -q SK-REQCYCLE "$d/opendht/src/dht_proxy_client.cpp"; then (cd "$d/opendht" && patch -flp1) < patches/opendht-listen-request-cycle.patch && rm -f "$d/.opendht" "$d/.dhtnet"; fi'
 r bash -c 'd=daemon/contrib/build-aarch64-linux-android; if [ -d "$d/opendht" ] && ! grep -q SK-DIAGGATE "$d/opendht/src/dht.cpp"; then (cd "$d/opendht" && patch -flp1) < patches/opendht-diag-gate.patch; fi'   # SK-DIAGGATE, last
 
 # swarm redial backoff (SK-SWARMBACKOFF; idempotent; daemon's OWN source — no rules.mak, no contrib
