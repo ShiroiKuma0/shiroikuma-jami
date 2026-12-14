@@ -288,6 +288,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         <receiver
             android:name=".service.DeferredWakeReceiver"
             android:exported="false" />
+        <receiver
+            android:name=".service.MemoryGuardReceiver"
+            android:exported="false" />
 
         <receiver
             android:name=".service.BootReceiver"
