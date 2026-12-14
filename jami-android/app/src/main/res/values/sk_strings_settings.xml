@@ -243,4 +243,11 @@
     <string name="sk_set_about_licence">Licence</string>
     <string name="sk_set_about_source">Source code on GitHub</string>
     <string name="sk_set_about_repo_url" translatable="false">https://github.com/ShiroiKuma0/shiroikuma-jami</string>
+    <string name="sk_set_mem_guard">Restart in the background when memory is high</string>
+    <string name="sk_set_mem_limit_row">"Memory limit:  %1$d MB"</string>
+    <string name="sk_set_mem_limit_title">Memory limit (MB)</string>
+    <string name="sk_set_mem_note">Daemon memory now: %1$d MB · running for %2$s. The app restarts itself only while every account sleeps in the background — no call, no transfer, no message waiting, nothing on screen. It is back within seconds.</string>
+    <string name="sk_set_mem_last">Last restart: %1$s (at %2$d MB)</string>
+    <string name="sk_set_mem_restart_now">Restart in the background now</string>
+    <string name="sk_set_mem_busy">Not during a call, a transfer or a backup.</string>
 </resources>
