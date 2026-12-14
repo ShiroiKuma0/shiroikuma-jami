@@ -7,6 +7,32 @@ listed is built on top of stock.
 
 ---
 
+## 20261208-01+2026-12-09.16-33.g5e69006b+010 — 2026-12-14
+
+Two lines where there was one, under a message that waits.
+
+### 白い熊 GNU Jami
+
+#### 💬 “No answer yet” and “offline” are told apart
+
+- Under an undelivered message the conversation said “The contact is not reachable. The message
+  will be sent when it returns.” — also for a phone that was only asleep and answered two minutes
+  later.
+- A contact that is announced but whose device leaves the request unanswered now reads “No answer
+  yet — the contact's device may be asleep. The message will be sent as soon as it answers.”
+- A contact that is not announced at all reads “The contact is offline. The message will be sent
+  when it returns.” English, Japanese and Czech.
+
+#### 🔵 A contact that may be asleep stays blue
+
+- A waiting message used to turn an announced contact's dot red after 90 seconds. The dot now
+  stays blue — announced, not answering yet — and red is kept for a contact that is not announced
+  at all. The dashboard says “not answering — msg waits, device asleep?” in blue for the first and
+  “offline — msg waits until it returns” in red for the second.
+- A contact that stays silent for 15 minutes although announced is shown as offline after all.
+
+---
+
 ## 20261208-01+2026-12-09.16-33.g5e69006b+009 — 2026-12-14
 
 The conversation list can no longer stay empty, a stuck message is asked for sooner, and the log
