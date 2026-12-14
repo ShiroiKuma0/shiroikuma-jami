@@ -334,6 +334,7 @@ abstract class CallService(
     fun refuse(accountId:String, callId: String) {
         mExecutor.execute {
             Log.i(TAG, "refuse() running… $callId")
+            calls[callId]?.skEndedHere = Call.ENDED_HERE_REFUSED // SK-TELECOMCAUSE
             JamiService.refuse(accountId, callId)
             JamiService.hangUp(accountId, callId)
         }
@@ -358,6 +359,8 @@ abstract class CallService(
     fun hangUp(accountId:String, callId: String) {
         mExecutor.execute {
             Log.i(TAG, "hangUp() running… $callId")
+            // SK-TELECOMCAUSE: the daemon reports the same "hung up" whoever ended the call
+            calls[callId]?.let { if (it.skEndedHere == Call.ENDED_HERE_NO) it.skEndedHere = Call.ENDED_HERE_HUNG_UP }
             JamiService.hangUp(accountId, callId)
         }
     }
@@ -816,7 +819,13 @@ abstract class CallService(
 
     fun hangUpConference(accountId: String, confId: String) {
         Log.i(TAG, "hangUpConference() running… $confId")
-        mExecutor.execute { JamiService.hangUpConference(accountId, confId) }
+        mExecutor.execute {
+            // SK-TELECOMCAUSE
+            for (call in calls.values)
+                if ((call.confId == confId || call.id == confId) && call.skEndedHere == Call.ENDED_HERE_NO)
+                    call.skEndedHere = Call.ENDED_HERE_HUNG_UP
+            JamiService.hangUpConference(accountId, confId)
+        }
     }
 
     fun holdConference(accountId: String, confId: String) {
