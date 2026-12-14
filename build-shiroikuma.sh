@@ -268,7 +268,7 @@ r bash -c 'd=daemon/contrib/build-aarch64-linux-android; if [ -d "$d/dhtnet" ] &
 # clean tree silently dropped all five (rules.mak carried 4 $(APPLY) lines for 9 patches). Chain
 # them after the throttle patch, in order; each one's diff context includes the previous.
 r bash -c 'prev=dhtnet-throttle-failed-ice-transports; m=daemon/contrib/src/dhtnet/rules.mak;
-for p in dhtnet-ice-churn-diag dhtnet-ice-reason-diag dhtnet-shutdown-reason-diag dhtnet-peer-account-diag dhtnet-local-sibling-rendezvous dhtnet-local-rendezvous-diag dhtnet-late-answer-redial dhtnet-turn-skip-ipv6-lookup dhtnet-diag-gate; do
+for p in dhtnet-ice-churn-diag dhtnet-ice-reason-diag dhtnet-shutdown-reason-diag dhtnet-peer-account-diag dhtnet-local-sibling-rendezvous dhtnet-local-rendezvous-diag dhtnet-late-answer-redial dhtnet-turn-skip-ipv6-lookup dhtnet-negotiation-state dhtnet-diag-gate; do
   cp "patches/$p.patch" daemon/contrib/src/dhtnet/
   grep -q "$p.patch" "$m" || sed -i "s|^\t\$(APPLY) \$(SRC)/dhtnet/$prev.patch\$|&\n\t\$(APPLY) \$(SRC)/dhtnet/$p.patch|" "$m"
   prev=$p
@@ -290,6 +290,11 @@ r bash -c 'd=daemon/contrib/build-aarch64-linux-android; if [ -d "$d/dhtnet" ] &
 r bash -c 'd=daemon/contrib/build-aarch64-linux-android; if [ -d "$d/dhtnet" ] && ! grep -q SK-LATEANSWER "$d/dhtnet/src/connectionmanager.cpp"; then (cd "$d/dhtnet" && patch -flp1) < patches/dhtnet-late-answer-redial.patch; fi'
 # no AAAA question for the TURN server on a network without IPv6 (SK-TURNV6, 2026-12-05) — BEFORE the diag gate.
 r bash -c 'd=daemon/contrib/build-aarch64-linux-android; if [ -d "$d/dhtnet" ] && ! grep -q SK-TURNV6 "$d/dhtnet/src/turn/turn_cache.cpp"; then (cd "$d/dhtnet" && patch -flp1) < patches/dhtnet-turn-skip-ipv6-lookup.patch && rm -f "$d/.dhtnet"; fi'
+# negotiation state (SK-NEGO, 2026-12-14) — BEFORE the diag gate, which stays last. getConnectionList() marks a
+# connection whose ICE/TLS negotiation is really running ("skNegotiating"; the status "ICE" alone also covers the
+# 30 s spent waiting for a sleeping peer's answer) — the app's background sleep waits for those. Plus two trace
+# lines per negotiation: the peer's candidates at the start, duration and winning pair at the end.
+r bash -c 'd=daemon/contrib/build-aarch64-linux-android; if [ -d "$d/dhtnet" ] && ! { grep -q SK-NEGO "$d/dhtnet/src/connectionmanager.cpp" && grep -q SK-NEGO "$d/dhtnet/src/ice_transport.cpp"; }; then (cd "$d/dhtnet" && patch -flp1) < patches/dhtnet-negotiation-state.patch && rm -f "$d/.dhtnet"; fi'
 r bash -c 'd=daemon/contrib/build-aarch64-linux-android; if [ -d "$d/dhtnet" ] && ! grep -q SK-DIAGGATE "$d/dhtnet/src/connectionmanager.cpp"; then (cd "$d/dhtnet" && patch -flp1) < patches/dhtnet-diag-gate.patch; fi'   # SK-DIAGGATE, last
 
 # Rebuild dhtnet if ANY of its sources is newer than the stamp. The old form named ice_transport.cpp
