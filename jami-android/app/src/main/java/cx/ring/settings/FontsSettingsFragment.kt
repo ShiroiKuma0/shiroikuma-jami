@@ -1182,6 +1182,27 @@ class FontsSettingsFragment : Fragment() {
             }
         })
         box.addView(actionRow(getString(R.string.sk_set_rec_view_log), glyph = SkGlyph.LIST) { showRecoveryLog() }.first)
+        // ---- SK-MEMGUARD (2026-12-13): bound the daemon's memory by a restart in the background ----
+        box.addView(orSwitchRow(getString(R.string.sk_set_mem_guard), UiPrefs.isMemoryGuardOn(ctx)) {
+            UiPrefs.setMemoryGuardOn(ctx, it); rebuild()
+        })
+        if (UiPrefs.isMemoryGuardOn(ctx)) {
+            box.addView(orTapRow(getString(R.string.sk_set_mem_limit_row, UiPrefs.getMemoryGuardLimitMb(ctx))) {
+                showRecoveryNumber(getString(R.string.sk_set_mem_limit_title), UiPrefs.getMemoryGuardLimitMb(ctx),
+                    cx.ring.utils.MemoryGuard.MIN_LIMIT_MB, cx.ring.utils.MemoryGuard.MAX_LIMIT_MB) {
+                    UiPrefs.setMemoryGuardLimitMb(ctx, it); rebuild()
+                }
+            })
+        }
+        box.addView(orMini(getString(R.string.sk_set_mem_note, cx.ring.utils.MemoryGuard.nativeMb(), cx.ring.utils.MemoryGuard.uptimeLabel())))
+        UiPrefs.getMemoryGuardLastAt(ctx).takeIf { it > 0L }?.let { at ->
+            val whenText = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).format(java.util.Date(at))
+            box.addView(orMini(getString(R.string.sk_set_mem_last, whenText, UiPrefs.getMemoryGuardLastMb(ctx))))
+        }
+        box.addView(actionRow(getString(R.string.sk_set_mem_restart_now), glyph = SkGlyph.RESET, opens = false) {
+            val ok = (ctx.applicationContext as? cx.ring.application.JamiApplication)?.restartInBackgroundNow() == true
+            if (!ok) android.widget.Toast.makeText(ctx, R.string.sk_set_mem_busy, android.widget.Toast.LENGTH_LONG).show()
+        }.first)
         // ---- Data-usage meter (2026-07-25, from the 36-GiB runaway investigation) ----
         box.addView(orSwitchRow(getString(R.string.sk_set_meter_measure), DataMeter.isActive(ctx)) { on ->
             if (on) {
