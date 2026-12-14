@@ -24,7 +24,7 @@ with a **predefined reply** — general or per contact — **call recording** th
 as a playable message, a visible **call timer**, a speaker choice that survives pick-up, and a fix for a device class whose
 microphone hands the app nothing but digital silence.
 
-**📥 Latest release: [`20261208-01+2026-12-09.16-33.g5e69006b+000`](https://github.com/ShiroiKuma0/shiroikuma-jami/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-jami/releases)
+**📥 Latest release: [`20261208-01+2026-12-09.16-33.g5e69006b+004`](https://github.com/ShiroiKuma0/shiroikuma-jami/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-jami/releases)
 
 </div>
 
@@ -343,6 +343,28 @@ overwrites instead of piling up — verified safe first, since the newest list c
 union of every older one. The device announcement got the same treatment. Result across four
 accounts: **661 values / 611 KB → 9 values / 7.4 KB**, with idle CPU roughly halved. A complete
 upstream report ships in the repo.
+
+---
+
+## 🧹 A gigabyte of memory, from one line upstream
+
+After three and a half days the app held 1.07 GB — the second largest process on a phone that
+was running short of memory. A heap profile of the running app (no special build: the app is
+profileable, and the phone ships the profiler) found 2,047 read buffers of 64 KB each still
+allocated after ten hours, and growing every hour.
+
+The cause is one line in upstream OpenDHT: the status callback of a listen request held a strong
+reference to the request it is stored in, so no listen, subscribe or resubscribe request was ever
+freed. A phone whose accounts sleep in the background and wake on every push subscribes again
+each time, and leaked about 20 MB an hour.
+
+- **The fix**: the callback holds a weak reference. Two hours and nineteen sleep/wake cycles
+  later, not one of those buffers was left. Filed upstream as
+  [opendht#931](https://github.com/savoirfairelinux/opendht/pull/931).
+- **The safety net**: when the daemon's memory passes a limit (500 MB, settable), the app
+  restarts itself in the background at a moment when nothing can be lost — every account asleep,
+  no call, no transfer, no message waiting — and is back within seconds. Settings → Online
+  recovery shows the memory now, the last restart, and a row to do it by hand.
 
 ---
 
