@@ -120,6 +120,10 @@ abstract class JamiApplication : Application() {
         // short enough to run while the device is still awake from the deactivation itself.
         private const val MEMORY_GUARD_SETTLE_MS = 10_000L
         private const val OUTGOING_HOLD_RECHECK_MS = 10_000L
+        // SK-NEGOHOLD: a connection in the middle of its negotiation keeps the accounts awake — looked at
+        // every 3 s, for at most 45 s past the moment the sleep was otherwise due.
+        private const val NEGO_HOLD_RECHECK_MS = 3_000L
+        private const val NEGO_HOLD_MAX_MS = 45_000L
         // Longest single hold an automation caller may ask for (bridge_wake minutes are clamped).
         private const val MAX_AUTOMATION_HOLD_MS = 30 * 60_000L
 
@@ -283,6 +287,8 @@ abstract class JamiApplication : Application() {
     // bridge_send_text while every proxy account was asleep committed locally and then waited for
     // the next unrelated wake — 13 min measured for a message between two accounts on one phone.
     private val automationHoldUntil = AtomicLong(0L)
+    /** SK-NEGOHOLD: when the present negotiation hold ends at the latest (elapsedRealtime); 0 = no hold running. */
+    private val negoHoldDeadline = AtomicLong(0L)
 
     /**
      * Wake every background-deactivated account now and keep them awake for [holdMs]. Called by
@@ -441,6 +447,9 @@ abstract class JamiApplication : Application() {
                 Log.d(TAG, "Background deactivation held — push leg not proven; rechecking")
                 scheduleBackgroundDeactivation(SLEEP_UNSAFE_RECHECK_MS)
             }
+            // SK-NEGOHOLD: everything else says "sleep", but a connection is being negotiated this very
+            // moment. Switching the accounts off destroys it, and the peer then waits for our next wake.
+            negotiationHolds(now) -> scheduleBackgroundDeactivation(NEGO_HOLD_RECHECK_MS)
             else -> {
                 // Written out rather than `"literal" + if (…) … else ""`: that shape crashes lint's
                 // Kotlin→UAST converter, and this file is in the built variant's lintVital scope.
@@ -450,6 +459,7 @@ abstract class JamiApplication : Application() {
                 // passes (no episode) must not slide it forward.
                 if (episodeStart != 0L) lastBackgroundDeactivation.set(now)
                 backgroundActiveSince.set(0L)
+                negoHoldDeadline.set(0L)
                 wakeLog("deactivating accounts$capNote")
                 mAccountService.deactivateProxyAccountsForBackground()
                 // SK-MEMGUARD: the accounts are asleep — the one moment a restart loses nothing.
@@ -457,6 +467,29 @@ abstract class JamiApplication : Application() {
                 backgroundHandler.postDelayed(memoryGuardRunnable, MEMORY_GUARD_SETTLE_MS)
             }
         }
+    }
+
+    /**
+     * SK-NEGOHOLD. True while a connection is in its ICE or TLS negotiation and the hold's 45 s are not used up.
+     * The first look of an episode starts the 45 s; they are given back when the accounts go to sleep.
+     */
+    private fun negotiationHolds(now: Long): Boolean {
+        val n = mAccountService.negotiatingConnections()
+        if (n == 0) {
+            if (negoHoldDeadline.getAndSet(0L) != 0L) wakeLog("negotiation hold: over")
+            return false
+        }
+        var deadline = negoHoldDeadline.get()
+        if (deadline == 0L) {
+            deadline = now + NEGO_HOLD_MAX_MS
+            negoHoldDeadline.set(deadline)
+            wakeLog("negotiation hold: $n connection(s) being negotiated keep the accounts awake (at most ${NEGO_HOLD_MAX_MS / 1000}s)")
+        }
+        if (now >= deadline) {
+            wakeLog("negotiation hold: used up with $n connection(s) still negotiating")
+            return false
+        }
+        return true
     }
 
     /** SK-WAKE diagnostic sink. Writes to the PERSISTENT recovery log rather than logcat, because

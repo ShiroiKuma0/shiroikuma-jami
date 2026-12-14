@@ -884,6 +884,26 @@ class AccountService(
         return left
     }
 
+    /**
+     * SK-NEGOHOLD: how many connections of the enabled Jami accounts are in the middle of their ICE or TLS
+     * negotiation right now, as the daemon reports it (key "skNegotiating", patches/dhtnet-negotiation-state.patch).
+     * A request that only waits for a sleeping peer's answer does not count. The background sleep asks this before
+     * it switches the accounts off: on 2026-12-14 it destroyed a connection that a peer had asked for 27 s earlier
+     * and that was still being negotiated, and the message waiting for it sat for nine minutes.
+     */
+    fun negotiatingConnections(): Int {
+        var n = 0
+        try {
+            for (a in ArrayList(mAccountList)) {
+                if (!a.isJami || !a.isEnabled) continue
+                for (c in JamiService.getConnectionList(a.accountId, "")) if (c["skNegotiating"] == "1") n++
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "negotiatingConnections", e)
+        }
+        return n
+    }
+
     // When the background optimization last put each account to sleep, and last woke it.
     private val backgroundSleepAt = ConcurrentHashMap<String, Long>()
     private val backgroundWakeAt = ConcurrentHashMap<String, Long>()
