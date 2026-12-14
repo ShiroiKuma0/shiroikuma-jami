@@ -7,6 +7,46 @@ listed is built on top of stock.
 
 ---
 
+## 20261208-01+2026-12-09.16-33.g5e69006b+004 — 2026-12-14
+
+The cause of the memory growth, found and cured.
+
+### 白い熊 GNU Jami
+
+#### 🧹 The daemon no longer keeps every proxy request for good
+
+- A ten-hour heap profile of the running app showed 2,047 read buffers of 64 KB each still
+  allocated, growing in every hour: the daemon's memory went from 106 MB to 327 MB in twelve hours.
+- The cause is one line in upstream OpenDHT: the status callback of a listen request held a strong
+  reference to the request it is stored in, so no listen, subscribe or resubscribe request was ever
+  freed, and each kept its connection and buffer. Every wake of an account from background sleep
+  subscribes all its keys again, which is why the memory followed the wakes.
+- The callback now holds a weak reference (`patches/opendht-listen-request-cycle.patch`). The
+  restart in the background of +003 stays as the safety net.
+
+---
+
+## 20261208-01+2026-12-09.16-33.g5e69006b+003 — 2026-12-13
+
+The app keeps its own memory in check. Builds +001 and +002 were test twins of the same change.
+
+### 白い熊 GNU Jami
+
+#### 🧹 Memory is bounded by a restart in the background
+
+- The daemon's memory grows with uptime and a running process cannot give it back: about 100 MB
+  after a start, 900 MB after three and a half days, on a phone that was short of memory. What
+  grows was found a day later, see +004.
+- When the daemon's memory is over a limit (500 MB, settable from 300 to 4000), the app ends its
+  process at a moment when nothing can be lost — every account asleep in the background, no call,
+  no transfer, no message waiting, nothing on screen — and an alarm starts it again three seconds
+  later. Never in the first six hours of a process.
+- Settings → Online recovery has the switch (on by default), the limit, a note with the memory
+  now, the uptime and the last restart, and “Restart in the background now”. Every restart is a
+  line in the recovery log. English, Japanese and Czech.
+
+---
+
 ## 20261208-01+2026-12-09.16-33.g5e69006b+000 — 2026-12-09
 
 Built on upstream 20261208-01 at `5e69006b6` (2026-12-09), the tip of upstream's `master`, one
