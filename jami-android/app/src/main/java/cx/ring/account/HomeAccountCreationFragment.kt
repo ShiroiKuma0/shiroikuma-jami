@@ -107,6 +107,23 @@ class HomeAccountCreationFragment :
                     startActivity(Intent(requireContext(), HomeActivity::class.java))
                 })
             }
+            // SK-MEMGUARD, test twin only: a fresh twin has no account and so no way to the
+            // settings; this is the one place the restart path can be tried from (白い熊, 2026-12-13).
+            if (requireContext().packageName.endsWith(".test")) {
+                (sipAddAccount.parent as? ViewGroup)?.addView(
+                    MaterialButton(requireContext(), null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                        layoutParams = android.widget.LinearLayout.LayoutParams(sipAddAccount.layoutParams.width, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                            gravity = android.view.Gravity.CENTER
+                            topMargin = (12 * resources.displayMetrics.density).toInt()
+                        }
+                        isAllCaps = false
+                        setText(R.string.sk_set_mem_restart_now)
+                        setOnClickListener {
+                            val ok = (requireContext().applicationContext as? cx.ring.application.JamiApplication)?.restartInBackgroundNow() == true
+                            if (!ok) android.widget.Toast.makeText(requireContext(), R.string.sk_set_mem_busy, android.widget.Toast.LENGTH_LONG).show()
+                        }
+                    })
+            }
             themeWizard(root)
             binding = this
         }.root
