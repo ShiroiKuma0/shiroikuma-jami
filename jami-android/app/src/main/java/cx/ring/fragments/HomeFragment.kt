@@ -1756,7 +1756,9 @@ class HomeFragment: BaseSupportFragment<HomePresenter, HomeView>(),
                         attempting -> ctx.getString(R.string.conn_state_connecting) to idleCol
                         // Verified unreachable (stuck msg, no channel) — red word, matching the red dot.
                         net.jami.utils.PeerReachability.isUnreachable(ac.accountId, peerKey) ->
-                            ctx.getString(R.string.conn_state_unreachable) to red
+                            if (net.jami.utils.PeerReachability.isUnansweredAnnounced(ac.accountId, peerKey))
+                                ctx.getString(R.string.conn_state_no_answer) to idleCol
+                            else ctx.getString(R.string.conn_state_unreachable) to red
                         peerKey in myOnlineUris || cvm.presence != net.jami.model.Contact.PresenceStatus.OFFLINE ->
                             ctx.getString(R.string.conn_state_reachable) to connectedCol
                         else -> ctx.getString(R.string.conn_state_peer_offline) to offlineCol

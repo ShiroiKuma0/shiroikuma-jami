@@ -483,7 +483,9 @@ class ConnectionMonitorFragment: Fragment() {
                         // Verified unreachable (stuck outgoing message, no live channel): the dot is
                         // demoted red by the presence gate — say WHY instead of a bare "offline".
                         PeerReachability.isUnreachable(ac.accountId, peerKey) ->
-                            ctx.getString(R.string.conn_state_unreachable) to problemColor
+                            if (PeerReachability.isUnansweredAnnounced(ac.accountId, peerKey))
+                                ctx.getString(R.string.conn_state_no_answer) to idleColor
+                            else ctx.getString(R.string.conn_state_unreachable) to problemColor
                         // A same-device account of mine (always reachable here), or a contact present on
                         // the network → reachable. Same-device accounts don't publish presence to each
                         // other, so without this they'd falsely read "offline".

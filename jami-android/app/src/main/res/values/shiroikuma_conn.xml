@@ -31,7 +31,8 @@
     <string name="conn_state_offline">OFFLINE</string>
     <string name="conn_state_connected">connected</string>
     <string name="conn_state_reachable">reachable</string>
-    <string name="conn_state_unreachable">unreachable — msg stuck, device off?</string>
+    <string name="conn_state_unreachable">offline — msg waits until it returns</string>
+    <string name="conn_state_no_answer">not answering — msg waits, device asleep?</string>
     <string name="conn_state_peer_offline">offline</string>
     <string name="conn_state_waiting">waiting…</string>
     <string name="conn_state_ice">negotiating (ICE)…</string>

@@ -29,7 +29,8 @@
     <string name="conn_state_offline">オフライン</string>
     <string name="conn_state_connected">接続済み</string>
     <string name="conn_state_reachable">到達可能</string>
-    <string name="conn_state_unreachable">到達不能 — メッセージ滞留・相手端末オフ？</string>
+    <string name="conn_state_unreachable">オフライン — 戻るまでメッセージ待機中</string>
+    <string name="conn_state_no_answer">応答なし — メッセージ待機中・相手端末は休止中？</string>
     <string name="conn_state_peer_offline">オフライン</string>
     <string name="conn_state_waiting">待機中…</string>
     <string name="conn_state_ice">交渉中 (ICE)…</string>
