@@ -287,7 +287,12 @@ class ConversationPresenter @Inject constructor(
                 val minutes = ((System.currentTimeMillis() - e.timestamp) / 60_000L).coerceIn(0L, 9_999L).toInt()
                 Pair(when (p.second) {
                     Contact.PresenceStatus.CONNECTED -> DeliveryHint.SENDING
-                    Contact.PresenceStatus.AVAILABLE -> DeliveryHint.WAITING_DEVICE
+                    // Blue: announced. Once the watchdog has found the message stuck (90 s), the device
+                    // has left several requests unanswered — most often a phone asleep.
+                    Contact.PresenceStatus.AVAILABLE ->
+                        if (net.jami.utils.PeerReachability.isUnansweredAnnounced(account.accountId, p.first))
+                            DeliveryHint.NO_ANSWER else DeliveryHint.WAITING_DEVICE
+                    // Red: not announced anywhere.
                     else -> DeliveryHint.UNREACHABLE
                 }, minutes)
             }
