@@ -116,6 +116,9 @@ abstract class JamiApplication : Application() {
         // after the app left the screen — three of dhtnet's 30 s waits for a device in doze, and
         // room for the late answer — and how often the hold looks whether it was delivered.
         private const val OUTGOING_HOLD_MS = 120_000L
+        // SK-MEMGUARD: long enough for the account executor to have put the accounts to sleep,
+        // short enough to run while the device is still awake from the deactivation itself.
+        private const val MEMORY_GUARD_SETTLE_MS = 10_000L
         private const val OUTGOING_HOLD_RECHECK_MS = 10_000L
         // Longest single hold an automation caller may ask for (bridge_wake minutes are clamped).
         private const val MAX_AUTOMATION_HOLD_MS = 30 * 60_000L
@@ -352,6 +355,39 @@ abstract class JamiApplication : Application() {
         }
     }
 
+    /**
+     * SK-MEMGUARD (2026-12-13): a few seconds after the accounts went to sleep, restart the process
+     * if the daemon's memory is over the limit. See [cx.ring.utils.MemoryGuard]. Every condition
+     * that kept the accounts awake a moment ago is asked again here — a push, a call or the screen
+     * may have come in between.
+     */
+    private val memoryGuardRunnable = Runnable {
+        if (!cx.ring.utils.MemoryGuard.isDue(this)) return@Runnable
+        if (!memoryRestartSafe()) return@Runnable
+        cx.ring.utils.MemoryGuard.restart(this, "limit ${cx.ring.utils.UiPrefs.getMemoryGuardLimitMb(this)} MB, accounts asleep")
+    }
+
+    /** True when ending the process now can lose nothing. Main thread. */
+    private fun memoryRestartSafe(): Boolean {
+        val now = SystemClock.elapsedRealtime()
+        return !isAppVisible() &&
+            !JamiBackupAgent.isActive &&
+            pushToken != null && mPreferencesService.settings.enablePushNotifications &&
+            !mCallService.hasActiveCalls() && !ActiveServiceMonitor.hasActiveServices() &&
+            lastCallPushTime.get() + CALL_PUSH_GRACE_MS <= now &&
+            automationHoldUntil.get() <= now &&
+            !cx.ring.automation.Bridge.keepAwake() &&
+            mAccountService.undeliveredOutgoingHoldLeftMs(OUTGOING_HOLD_MS) <= 0L &&
+            asleepCount() > 0 && mAccountService.allJamiAccountsBackgroundDeactivated()
+    }
+
+    /** For the settings row “Restart in the background now”: false during a call or a transfer. */
+    fun restartInBackgroundNow(): Boolean {
+        if (mCallService.hasActiveCalls() || ActiveServiceMonitor.hasActiveServices() || JamiBackupAgent.isActive) return false
+        cx.ring.utils.MemoryGuard.restart(this, "asked for in the settings")
+        return true
+    }
+
     private val deactivateRunnable = Runnable {
         // Belt to scheduleBackgroundDeactivation's braces: guard the act itself, not only the
         // scheduling, so no caller can reach a teardown by posting this runnable directly.
@@ -416,6 +452,9 @@ abstract class JamiApplication : Application() {
                 backgroundActiveSince.set(0L)
                 wakeLog("deactivating accounts$capNote")
                 mAccountService.deactivateProxyAccountsForBackground()
+                // SK-MEMGUARD: the accounts are asleep — the one moment a restart loses nothing.
+                backgroundHandler.removeCallbacks(memoryGuardRunnable)
+                backgroundHandler.postDelayed(memoryGuardRunnable, MEMORY_GUARD_SETTLE_MS)
             }
         }
     }

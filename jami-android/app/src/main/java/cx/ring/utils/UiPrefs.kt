@@ -188,6 +188,19 @@ object UiPrefs {
     }
 
     /** Watchdog tick, in minutes. Default 1 — a proxy wedge must be caught in ~a minute, not 3. */
+    // SK-MEMGUARD: restart the process in the background when the daemon's memory is over a limit.
+    fun isMemoryGuardOn(c: Context): Boolean = p(c).getBoolean("memguard_on", true)
+    fun setMemoryGuardOn(c: Context, on: Boolean) = p(c).edit().putBoolean("memguard_on", on).apply()
+    fun getMemoryGuardLimitMb(c: Context): Int = p(c).getInt("memguard_limit_mb", MemoryGuard.DEFAULT_LIMIT_MB)
+    fun setMemoryGuardLimitMb(c: Context, v: Int) {
+        p(c).edit().putInt("memguard_limit_mb", v.coerceIn(MemoryGuard.MIN_LIMIT_MB, MemoryGuard.MAX_LIMIT_MB)).apply()
+    }
+    fun getMemoryGuardLastAt(c: Context): Long = p(c).getLong("memguard_last_at", 0L)
+    fun getMemoryGuardLastMb(c: Context): Int = p(c).getInt("memguard_last_mb", 0)
+    fun setMemoryGuardLast(c: Context, atMs: Long, mb: Int) {
+        p(c).edit().putLong("memguard_last_at", atMs).putInt("memguard_last_mb", mb).apply()
+    }
+
     fun getRecoveryTickMinutes(c: Context): Int = p(c).getInt("recovery_tick_min", 1)
     fun setRecoveryTickMinutes(c: Context, v: Int) {
         p(c).edit().putInt("recovery_tick_min", v.coerceIn(1, 60)).apply()
