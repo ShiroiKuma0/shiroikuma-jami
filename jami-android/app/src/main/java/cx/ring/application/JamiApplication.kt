@@ -123,6 +123,10 @@ abstract class JamiApplication : Application() {
         // SK-NEGOHOLD: a connection in the middle of its negotiation keeps the accounts awake — looked at
         // every 3 s, for at most 45 s past the moment the sleep was otherwise due.
         private const val NEGO_HOLD_RECHECK_MS = 3_000L
+        // SK-FIRSTLOAD: no background sleep while an account is still loading its conversations, in the
+        // first 90 s of a process.
+        private const val FIRST_LOAD_HOLD_MS = 90_000L
+        private const val FIRST_LOAD_RECHECK_MS = 3_000L
         private const val NEGO_HOLD_MAX_MS = 45_000L
         // Longest single hold an automation caller may ask for (bridge_wake minutes are clamped).
         private const val MAX_AUTOMATION_HOLD_MS = 30 * 60_000L
@@ -289,6 +293,22 @@ abstract class JamiApplication : Application() {
     private val automationHoldUntil = AtomicLong(0L)
     /** SK-NEGOHOLD: when the present negotiation hold ends at the latest (elapsedRealtime); 0 = no hold running. */
     private val negoHoldDeadline = AtomicLong(0L)
+    private val processStartMs = SystemClock.elapsedRealtime()
+    /** SK-HOLDWHY: the reason the background sleep was last held, so that the log names each change once. */
+    @Volatile private var lastHoldReason = ""
+
+    /** SK-HOLDWHY: the sleep is not due yet — say why (once per reason) and look again after [delayMs]. */
+    private fun held(reason: String, delayMs: Long) {
+        noteHold(reason)
+        scheduleBackgroundDeactivation(delayMs)
+    }
+
+    private fun noteHold(reason: String) {
+        if (reason != lastHoldReason) {
+            lastHoldReason = reason
+            if (reason.isNotEmpty()) wakeLog("sleep held: $reason")
+        }
+    }
 
     /**
      * Wake every background-deactivated account now and keep them awake for [holdMs]. Called by
@@ -398,10 +418,14 @@ abstract class JamiApplication : Application() {
         // Belt to scheduleBackgroundDeactivation's braces: guard the act itself, not only the
         // scheduling, so no caller can reach a teardown by posting this runnable directly.
         if (!BACKGROUND_DEACTIVATION_ENABLED) return@Runnable
-        if (isAppVisible()) return@Runnable
+        if (isAppVisible()) {
+            noteHold("Jami is on the screen")
+            return@Runnable
+        }
         // Push no longer usable: restore accounts and fall back to always-connected behavior.
         if (!mPreferencesService.settings.enablePushNotifications || pushToken == null) {
             Log.d(TAG, "Push unavailable while backgrounded — restoring accounts")
+            noteHold(if (pushToken == null) "no push token — the accounts stay awake" else "push is switched off — the accounts stay awake")
             backgroundActiveSince.set(0L)
             mAccountService.restoreProxyAccountsAfterBackground()
             return@Runnable
@@ -423,33 +447,38 @@ abstract class JamiApplication : Application() {
         when {
             // Active/pending call or any running foreground service (file transfer, peer/hosted
             // tunnel, location sharing): keep accounts active and recheck until all sessions finish.
-            mCallService.hasActiveCalls() || ActiveServiceMonitor.hasActiveServices() ->
-                scheduleBackgroundDeactivation(CALL_ACTIVE_RECHECK_MS)
+            mCallService.hasActiveCalls() -> held("a call", CALL_ACTIVE_RECHECK_MS)
+            ActiveServiceMonitor.hasActiveServices() ->
+                held("a running service (${ActiveServiceMonitor.names()})", CALL_ACTIVE_RECHECK_MS)
             // Call push still negotiating (not yet visible to hasActiveCalls): wait out its
             // grace window, also exempt from the cap.
-            callGraceRemaining > 0 -> scheduleBackgroundDeactivation(callGraceRemaining)
+            callGraceRemaining > 0 -> held("a call push", callGraceRemaining)
             // An automation caller (the SMS bridge) holds the accounts awake: it sent, or is about
             // to, and delivery needs both ends up. Bounded by MAX_AUTOMATION_HOLD_MS per request.
-            automationHoldRemaining > 0 -> scheduleBackgroundDeactivation(automationHoldRemaining)
+            automationHoldRemaining > 0 -> held("an automation request", automationHoldRemaining)
             // The bridge's "keep awake" switch: a home phone on a charger whose whole job is to
             // relay must never sleep its accounts.
-            cx.ring.automation.Bridge.keepAwake() -> scheduleBackgroundDeactivation(CALL_ACTIVE_RECHECK_MS)
+            cx.ring.automation.Bridge.keepAwake() -> held("the bridge's keep-awake switch", CALL_ACTIVE_RECHECK_MS)
             outgoingHoldRemaining > 0 ->
-                scheduleBackgroundDeactivation(minOf(outgoingHoldRemaining, OUTGOING_HOLD_RECHECK_MS))
-            messageGraceRemaining > 0 -> scheduleBackgroundDeactivation(messageGraceRemaining)
+                held("an undelivered message", minOf(outgoingHoldRemaining, OUTGOING_HOLD_RECHECK_MS))
+            messageGraceRemaining > 0 -> held("a message push", messageGraceRemaining)
             // Recent push/token refresh: wait out the grace window unless the episode cap is reached.
-            graceRemaining > 0 && !capReached -> scheduleBackgroundDeactivation(graceRemaining)
+            graceRemaining > 0 && !capReached -> held("a push", graceRemaining)
+            // SK-FIRSTLOAD: a young process whose accounts are still loading their conversations. Switching
+            // them off here is what left the conversation list empty until the app was killed.
+            now - processStartMs < FIRST_LOAD_HOLD_MS && mAccountService.firstLoadsPending() ->
+                held("the accounts are still loading their conversations", FIRST_LOAD_RECHECK_MS)
             // Never sleep into deafness: the watchdog knows when the push leg is not delivering
             // (dead endpoint, adaptive streaming-LISTEN mode, restricted network, a recovery still
             // settling). Deactivating there would leave nothing at all able to wake us, which is a
             // reliability failure, not a battery saving. Recheck instead of deactivating.
             !cx.ring.utils.ConnectionWatchdog.backgroundSleepSafe(this) -> {
                 Log.d(TAG, "Background deactivation held — push leg not proven; rechecking")
-                scheduleBackgroundDeactivation(SLEEP_UNSAFE_RECHECK_MS)
+                held("push is not proven to deliver", SLEEP_UNSAFE_RECHECK_MS)
             }
             // SK-NEGOHOLD: everything else says "sleep", but a connection is being negotiated this very
             // moment. Switching the accounts off destroys it, and the peer then waits for our next wake.
-            negotiationHolds(now) -> scheduleBackgroundDeactivation(NEGO_HOLD_RECHECK_MS)
+            negotiationHolds(now) -> held("a connection is being negotiated", NEGO_HOLD_RECHECK_MS)
             else -> {
                 // Written out rather than `"literal" + if (…) … else ""`: that shape crashes lint's
                 // Kotlin→UAST converter, and this file is in the built variant's lintVital scope.
@@ -460,6 +489,7 @@ abstract class JamiApplication : Application() {
                 if (episodeStart != 0L) lastBackgroundDeactivation.set(now)
                 backgroundActiveSince.set(0L)
                 negoHoldDeadline.set(0L)
+                lastHoldReason = ""
                 wakeLog("deactivating accounts$capNote")
                 mAccountService.deactivateProxyAccountsForBackground()
                 // SK-MEMGUARD: the accounts are asleep — the one moment a restart loses nothing.

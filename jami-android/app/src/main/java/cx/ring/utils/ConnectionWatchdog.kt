@@ -314,6 +314,7 @@ object ConnectionWatchdog {
     /** One watchdog tick — periodic driver (DRingService bg, HomeFragment fg). The caller skips this
      *  during an active call (toggling proxy mid-call would drop it). */
     fun tick(c: Context, accounts: AccountService) {
+        armEarlyRedial(c, accounts) // SK-EARLYREDIAL
         // Echo-suppression regime: subscribe echoes are non-evidence ONLY in push-SUBSCRIBE mode.
         // On full DHT or adaptive LISTEN a subscribe answer proves the receive path — it must count,
         // or the probes discard their own answers and quiet evenings false-wedge (2026-07-23).
@@ -579,6 +580,59 @@ object ConnectionWatchdog {
         handler.postDelayed(a, NET_DIAL_FIRST_MS)
         handler.postDelayed(b, NET_DIAL_SECOND_MS)
     }
+    // SK-EARLYREDIAL (2026-12-14): a message is "stuck" only after STUCK_MSG_MS (90 s) and the tick that finds
+    // it runs once a minute, so between the first unanswered request (30 s) and about two minutes nobody asked
+    // the recipient's devices again — a phone that was merely slow to wake cost three minutes. Two extra
+    // requests, 30 s and 60 s after the message, from a timer of their own. Proxy accounts only, as redialStuck.
+    private const val EARLY_REDIAL_PERIOD_MS = 10_000L
+    private const val EARLY_REDIAL_FIRST_MS = 30_000L
+    private const val EARLY_REDIAL_SECOND_MS = 60_000L
+    private const val EARLY_REDIAL_MAX_PEERS = 3
+    private val earlyDone = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    @Volatile private var earlyArmed = false
+
+    private fun armEarlyRedial(c: Context, accounts: AccountService) {
+        if (earlyArmed) return
+        earlyArmed = true
+        val app = c.applicationContext
+        handler.postDelayed(object : Runnable {
+            override fun run() {
+                runCatching { earlyRedial(app, accounts) }
+                handler.postDelayed(this, EARLY_REDIAL_PERIOD_MS)
+            }
+        }, EARLY_REDIAL_PERIOD_MS)
+    }
+
+    private fun earlyRedial(c: Context, accounts: AccountService) {
+        val t = now()
+        val local = ConnectionHealth.localAccountUris(accounts)
+        val live = HashSet<String>()
+        for (acc in accounts.getAccounts()) {
+            if (!acc.isJami || !acc.isRegistered || !acc.isDhtProxyEnabled || accounts.isBackgroundDeactivated(acc.accountId)) continue
+            for (conv in ArrayList(acc.getConversations())) {
+                val e = conv.lastDeliverableOutgoing() ?: continue
+                val age = t - e.timestamp
+                if (age < EARLY_REDIAL_FIRST_MS || age > ConnectionHealth.STUCK_MSG_MS + EARLY_REDIAL_PERIOD_MS) continue
+                if (ConnectionHealth.deliveredToPeer(conv, e)) continue
+                val key = "${acc.accountId}:${conv.uri.uri}:${e.timestamp}"
+                live.add(key)
+                val step = if (age < EARLY_REDIAL_SECOND_MS) 1 else 2
+                if ((earlyDone[key] ?: 0) >= step) continue
+                earlyDone[key] = step
+                val peers = conv.contacts.filter { !it.isUser }
+                    .map { (it.uri.rawRingId ?: it.uri.uri).removePrefix("jami:").removePrefix("ring:") }
+                    .filter { it.isNotEmpty() && it !in local }
+                if (peers.isEmpty() || peers.size > EARLY_REDIAL_MAX_PEERS) continue
+                for (raw in peers) {
+                    dialledAt[redialKey(acc.accountId, raw)] = t
+                    accounts.dialPeer(acc.accountId, raw, force = true)
+                }
+                log(c, "acct ${acc.accountId.take(6)}: message to ${peers.first().take(8)}… undelivered after ${age / 1000}s — asking its devices again (early #$step)")
+            }
+        }
+        earlyDone.keys.retainAll(live)
+    }
+
     private class Redial(val firstMs: Long) { var count = 0; var lastMs = 0L; var nextMs = 0L }
     private val redials = java.util.concurrent.ConcurrentHashMap<String, Redial>()
     private val REDIAL_STEPS_MS = longArrayOf(2 * 60_000L, 5 * 60_000L, 10 * 60_000L)

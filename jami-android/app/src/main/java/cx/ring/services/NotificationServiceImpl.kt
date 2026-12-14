@@ -722,6 +722,10 @@ class NotificationServiceImpl(
         if (!remove) {
             showFileTransferNotification(conversation, transfer)
         } else {
+            // SK-HOLDWHY: how a transfer ended — its service keeps the accounts awake until every one has.
+            cx.ring.application.JamiApplication.instance?.wakeLog(
+                "transfer ended: ${if (transfer.isIncoming) "in" else "out"} ${transfer.transferStatus.name} " +
+                    "${transfer.bytesProgress}/${transfer.totalSize} bytes")
             removeTransferNotification(ConversationPath.toUri(conversation), transfer.fileId ?: transfer.id.toString())
         }
     }
