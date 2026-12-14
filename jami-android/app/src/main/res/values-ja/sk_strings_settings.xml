@@ -239,4 +239,11 @@
     <string name="sk_set_about_based_on_value">GNU Jami（Savoir-faire Linux Inc.）</string>
     <string name="sk_set_about_licence">ライセンス</string>
     <string name="sk_set_about_source">GitHub のソースコード</string>
+    <string name="sk_set_mem_guard">メモリが増えたらバックグラウンドで再起動</string>
+    <string name="sk_set_mem_limit_row">"メモリの上限:  %1$d MB"</string>
+    <string name="sk_set_mem_limit_title">メモリの上限（MB）</string>
+    <string name="sk_set_mem_note">現在のデーモンのメモリ: %1$d MB ・ 稼働時間 %2$s。再起動するのは、すべてのアカウントがバックグラウンドで休止している間だけです（通話も転送も未配信のメッセージもなく、画面にも表示されていないとき）。数秒で元に戻ります。</string>
+    <string name="sk_set_mem_last">前回の再起動: %1$s（%2$d MB のとき）</string>
+    <string name="sk_set_mem_restart_now">今すぐバックグラウンドで再起動</string>
+    <string name="sk_set_mem_busy">通話中、転送中、バックアップ中は再起動できません。</string>
 </resources>
