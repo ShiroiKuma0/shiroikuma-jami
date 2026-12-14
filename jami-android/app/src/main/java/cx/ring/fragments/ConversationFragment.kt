@@ -1620,6 +1620,7 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
             net.jami.conversation.DeliveryHint.NONE -> null
             net.jami.conversation.DeliveryHint.SENDING -> getString(R.string.sk_delivery_sending)
             net.jami.conversation.DeliveryHint.UNREACHABLE -> getString(R.string.sk_delivery_unreachable)
+            net.jami.conversation.DeliveryHint.NO_ANSWER -> getString(R.string.sk_delivery_no_answer)
             net.jami.conversation.DeliveryHint.WAITING_DEVICE ->
                 if (minutes > 0) getString(R.string.sk_delivery_no_answer_for, minutes)
                 else getString(R.string.sk_delivery_waiting_device)
