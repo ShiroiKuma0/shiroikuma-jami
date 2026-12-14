@@ -593,6 +593,52 @@ class AccountService(
         }
     }
 
+    /**
+     * SK-FIRSTLOAD: conversations whose first history request has not been answered. The conversation list
+     * used to wait for every one of them without a limit and without a second try — one lost answer and the
+     * list stayed empty until the app was killed (2026-12-14, after the accounts were put to sleep 51 s into
+     * a process). The list now gives each conversation a few seconds ([firstLoadTimedOut]); the request is
+     * made again at once and whenever the accounts are woken, until an answer arrives.
+     */
+    private val skPendingFirstLoads: MutableSet<Conversation> = ConcurrentHashMap.newKeySet()
+
+    fun firstLoadTimedOut(conversation: Conversation) {
+        skPendingFirstLoads.add(conversation)
+        Log.w(TAG, "SK-FIRSTLOAD no answer for ${conversation.uri.rawRingId.take(8)} — asking again")
+        retryFirstLoads()
+    }
+
+    private fun retryFirstLoads() {
+        if (skPendingFirstLoads.isEmpty()) return
+        Schedulers.io().scheduleDirect {
+            for (conversation in ArrayList(skPendingFirstLoads)) try {
+                val subject = synchronized(conversation.loadingLock()) { conversation.loading }
+                if (subject == null || subject.hasValue() || subject.hasThrowable()) {
+                    skPendingFirstLoads.remove(conversation)
+                    continue
+                }
+                // The SAME subject is completed by whichever answer comes first, so everything that
+                // already waits on the first request is served by the second.
+                synchronized(conversationLoadingTasks) {
+                    val id = JamiService.loadConversation(conversation.accountId, conversation.uri.rawRingId, "", 8L)
+                    if (id != 0L) conversationLoadingTasks[id] = ConversationLoad(conversation, subject)
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "SK-FIRSTLOAD retry", e)
+            }
+        }
+    }
+
+    /** SK-FIRSTLOAD: true while an enabled Jami account has not finished loading its conversations. */
+    fun firstLoadsPending(): Boolean = try {
+        ArrayList(mAccountList).any { a ->
+            a.isJami && a.isEnabled && (!a.loadedSubject.hasComplete() ||
+                ArrayList(a.getConversations()).any { c -> c.isSwarm && !c.isSyncing() && c.loading != null })
+        }
+    } catch (e: Exception) {
+        false
+    }
+
     private fun failConversationLoad(load: ConversationLoad, error: Throwable) {
         synchronized(load.conversation.loadingLock()) {
             if (load.conversation.loading === load.subject)
@@ -950,6 +996,7 @@ class AccountService(
                     backgroundDeactivatedAccounts.remove(id)
                     net.jami.utils.PresenceTrace.note("acct ${id.take(6)}  woken (push or foreground)")
                     backgroundWakeAt[id] = System.currentTimeMillis()
+                    retryFirstLoads() // SK-FIRSTLOAD
                 }
                 // Disabled or proxy off: a terminal user config change, drop the id.
                 else -> backgroundDeactivatedAccounts.remove(id)
