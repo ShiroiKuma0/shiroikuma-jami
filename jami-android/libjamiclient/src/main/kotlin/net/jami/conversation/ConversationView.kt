@@ -88,6 +88,9 @@ enum class DeliveryHint {
     WAITING_DEVICE,
     /** A channel is open and the message is on its way. */
     SENDING,
-    /** The contact is offline: the message leaves when it returns. */
+    /** The contact is announced (blue dot), but its device has left the requests unanswered for long
+     *  enough that the watchdog calls the message stuck: most often a phone asleep. */
+    NO_ANSWER,
+    /** The contact is not announced at all: the message leaves when it returns. */
     UNREACHABLE
 }
