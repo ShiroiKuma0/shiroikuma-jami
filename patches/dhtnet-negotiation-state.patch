@@ -1,0 +1,88 @@
+--- a/src/connectionmanager.cpp	2026-12-14 10:47:51.098585833 +0100
++++ b/src/connectionmanager.cpp	2026-12-14 10:47:51.121709994 +0100
+@@ -180,7 +180,12 @@
+         } else if (tls_) {
+             connectionInfo["status"] = std::to_string(static_cast<int>(ConnectionStatus::TLS));
+             connectionInfo["remoteAddress"] = tls_->getRemoteAddress();
++            connectionInfo["skNegotiating"] = "1"; // SK-NEGO
+         } else if (ice_) {
++            // SK-NEGO: an ICE transport exists from the moment we ask a device, so "ICE" alone also covers the
++            // 30 s spent waiting for a sleeping peer's answer. Say when both sides are really negotiating.
++            if (!waitingForPeerResponse_)
++                connectionInfo["skNegotiating"] = "1";
+             connectionInfo["status"] = std::to_string(static_cast<int>(ConnectionStatus::ICE));
+             connectionInfo["remoteAddress"] = ice_->getRemoteAddress(ICE_COMP_ID_SIP_TRANSPORT);
+         }
+--- a/src/ice_transport.cpp	2026-12-14 10:47:51.099006100 +0100
++++ b/src/ice_transport.cpp	2026-12-14 10:48:04.298468872 +0100
+@@ -366,6 +366,7 @@
+     // SK-ICEDIAG: identity + wall clock for the lifecycle census, and a spin counter so a
+     // long-lived transport reports its ICE state periodically rather than every iteration.
+     unsigned skId_ {0};
++    std::chrono::steady_clock::time_point skNegoStart_ {}; // SK-NEGO
+     std::chrono::steady_clock::time_point skBorn_ {};
+     unsigned long long skSpins_ {0};
+     // SK-ICEREAP: when this transport was first seen in ICE state FAILED (zero = not failed).
+@@ -1004,6 +1005,20 @@
+                                (config_.protocol == PJ_ICE_TP_TCP ? "TCP" : "UDP"),
+                                link());
+         }
++        {
++            // SK-NEGO: how long the negotiation took and which pair won — the peer's candidates are in the
++            // "nego start" line of the same transport.
++            auto skMs = skNegoStart_ == std::chrono::steady_clock::time_point {}
++                            ? -1LL
++                            : (long long) std::chrono::duration_cast<std::chrono::milliseconds>(
++                                  std::chrono::steady_clock::now() - skNegoStart_)
++                                  .count();
++            std::string skPair = done ? link() : std::string();
++            for (auto& ch : skPair)
++                if (ch == '\n')
++                    ch = ' ';
++            SK_ICE("nego #%u %s after %lld ms%s%s", skId_, done ? "done" : "FAILED", skMs, done ? " pair=" : "", skPair.c_str());
++        }
+         if (on_negodone_cb_)
+             on_negodone_cb_(done);
+     }
+@@ -1688,6 +1703,20 @@
+                                fmt::ptr(pimpl_),
+                                rem_candidates.size());
+ 
++    {
++        // SK-NEGO: the candidates the peer offers, by kind — a negotiation that takes tens of seconds is
++        // spending them on addresses that cannot be reached from here.
++        std::string skCands;
++        for (const auto& c : rem_candidates) {
++            skCands += ' ';
++            skCands += Impl::getCandidateType(&c);
++            skCands += '=';
++            skCands += IpAddr(c.addr).toString(true, true);
++        }
++        pimpl_->skNegoStart_ = std::chrono::steady_clock::now();
++        SK_ICE("nego #%u start remote(%zu):%s", pimpl_->skId_, rem_candidates.size(), skCands.c_str());
++    }
++
+     auto status = pj_ice_strans_start_ice(pimpl_->icest_,
+                                           pj_strset(&ufrag, (char*) rem_attrs.ufrag.c_str(), rem_attrs.ufrag.size()),
+                                           pj_strset(&pwd, (char*) rem_attrs.pwd.c_str(), rem_attrs.pwd.size()),
+@@ -1743,6 +1772,20 @@
+             rem_candidates.emplace_back(cand);
+     }
+ 
++    {
++        // SK-NEGO: the candidates the peer offers, by kind — a negotiation that takes tens of seconds is
++        // spending them on addresses that cannot be reached from here.
++        std::string skCands;
++        for (const auto& c : rem_candidates) {
++            skCands += ' ';
++            skCands += Impl::getCandidateType(&c);
++            skCands += '=';
++            skCands += IpAddr(c.addr).toString(true, true);
++        }
++        pimpl_->skNegoStart_ = std::chrono::steady_clock::now();
++        SK_ICE("nego #%u start remote(%zu):%s", pimpl_->skId_, rem_candidates.size(), skCands.c_str());
++    }
++
+     auto status = pj_ice_strans_start_ice(pimpl_->icest_,
+                                           pj_strset(&ufrag, (char*) sdp.ufrag.c_str(), sdp.ufrag.size()),
+                                           pj_strset(&pwd, (char*) sdp.pwd.c_str(), sdp.pwd.size()),
