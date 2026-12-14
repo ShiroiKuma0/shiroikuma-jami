@@ -112,7 +112,7 @@ class DataTransferService : Service() {
         if (!RuntimeServiceGuard.canInitialize(this)) return
         Log.d(TAG, "OnCreate(), DataTransferService has been initialized")
         notificationManager = NotificationManagerCompat.from(this)
-        ActiveServiceMonitor.onServiceStarted()
+        ActiveServiceMonitor.onServiceStarted("file transfer")
         super.onCreate()
     }
 
@@ -126,7 +126,7 @@ class DataTransferService : Service() {
 
     override fun onDestroy() {
         Log.d(TAG, "OnDestroy(), DataTransferService has been destroyed")
-        if (::mNotificationService.isInitialized) ActiveServiceMonitor.onServiceStopped()
+        if (::mNotificationService.isInitialized) ActiveServiceMonitor.onServiceStopped("file transfer")
         super.onDestroy()
     }
 
