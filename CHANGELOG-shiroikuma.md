@@ -7,6 +7,33 @@ listed is built on top of stock.
 
 ---
 
+## 20261208-01+2026-12-09.16-33.g5e69006b+005 — 2026-12-14
+
+The phone no longer rings on after a call that was hung up.
+
+### 白い熊 GNU Jami
+
+#### 🔔 The ringback tone ends with its call
+
+- After an outgoing call was hung up in the very instant the other side began to ring, the
+  “peer is ringing” tone started after the hang-up had stopped it, and nothing stopped it again.
+  It played on the earpiece, unnoticed, until another app switched the sound to the loudspeaker —
+  then the phone rang for minutes with no call and nothing on screen.
+- The tone now starts only for a call that is still ringing at that moment, never for the hidden
+  per-device calls behind it; starting and stopping can no longer overlap; a call that was hung up
+  cannot be set back to “ringing” by a late report from one of the peer's devices; and whenever a
+  call is removed while no call rings any more, the tone is stopped and its sound stream released
+  (`patches/jami-ringback-owner.patch`). This is a defect of stock Jami.
+- With Settings → Diagnostics → Connections on, every start and stop of a tone is written to the
+  trace with its call.
+
+#### 📞 The system is told who ended a call
+
+- Android's call manager was told “ended by the other side” for every call, also when you hung up
+  yourself. It now gets “ended here” or “rejected” in those cases.
+
+---
+
 ## 20261208-01+2026-12-09.16-33.g5e69006b+004 — 2026-12-14
 
 The cause of the memory growth, found and cured.
