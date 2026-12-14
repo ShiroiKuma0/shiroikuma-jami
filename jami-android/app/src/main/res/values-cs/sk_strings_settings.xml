@@ -248,4 +248,11 @@
     <string name="sk_set_about_based_on_value">GNU Jami od Savoir-faire Linux Inc.</string>
     <string name="sk_set_about_licence">Licence</string>
     <string name="sk_set_about_source">Zdrojový kód na GitHubu</string>
+    <string name="sk_set_mem_guard">Restartovat na pozadí při vysoké paměti</string>
+    <string name="sk_set_mem_limit_row">"Limit paměti:  %1$d MB"</string>
+    <string name="sk_set_mem_limit_title">Limit paměti (MB)</string>
+    <string name="sk_set_mem_note">Paměť démona nyní: %1$d MB · běží %2$s. Aplikace se restartuje jen tehdy, když všechny účty na pozadí spí — žádný hovor, žádný přenos, žádná čekající zpráva, nic na obrazovce. Během několika sekund je zpět.</string>
+    <string name="sk_set_mem_last">Poslední restart: %1$s (při %2$d MB)</string>
+    <string name="sk_set_mem_restart_now">Restartovat na pozadí nyní</string>
+    <string name="sk_set_mem_busy">Během hovoru, přenosu nebo zálohování to nejde.</string>
 </resources>
