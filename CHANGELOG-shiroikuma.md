@@ -7,6 +7,70 @@ listed is built on top of stock.
 
 ---
 
+## 20261208-01+2026-12-09.16-33.g5e69006b+009 — 2026-12-14
+
+The conversation list can no longer stay empty, a stuck message is asked for sooner, and the log
+says why the phone stays awake.
+
+### 白い熊 GNU Jami
+
+#### 📋 The conversation list no longer waits forever
+
+- The list was shown only when every conversation had answered one history request, with no time
+  limit and no second try. One lost answer left the spinner there until the app was killed — seen
+  after the accounts had been put to sleep 51 seconds into a start.
+- Each conversation now gets eight seconds; then the list is shown with what has arrived, and the
+  missing request is made again at once and whenever the accounts are woken.
+- The background sleep waits while an account is still loading its conversations, for at most 90
+  seconds after a start.
+
+#### 📨 A message that is not delivered is asked for again after 30 and 60 seconds
+
+- Between the first unanswered request and about two minutes nobody asked the recipient's devices
+  again; a phone that was only slow to wake cost three minutes. Two earlier requests are added to
+  the existing ones (at once, 2, 5, 10 minutes, then every 15). Proxy accounts only, and not for a
+  group of more than three others.
+
+#### 🔎 The log says why the phone stays awake
+
+- With Settings → Diagnostics → “Push wake decisions” on, the recovery log names the reason each
+  time the background sleep is held: a call, a running service and which one, an undelivered
+  message, a push, push not proven to deliver, a connection being negotiated, and so on. It also
+  records when the file-transfer service starts and stops and how each transfer ended. On
+  2026-12-14 the phone did not sleep for half an hour and nothing recorded why.
+
+---
+
+## 20261208-01+2026-12-09.16-33.g5e69006b+008 — 2026-12-14
+
+The diagnostics switches can be set from an automation task.
+
+### 白い熊 GNU Jami
+
+#### 🤖 `bridge_diag` — the switches of Settings → Diagnostics through the bridge
+
+- A new bridge call reads every diagnostics switch and sets the ones it is given
+  (`set` = `conn=1,conntrace=1`, …). A phone that nobody is standing at — one of the relay phones
+  at home — can have its connection trace switched on for a test and off again afterwards.
+- An unknown switch or a value other than 1 or 0 is refused and changes nothing.
+
+---
+
+## 20261208-01+2026-12-09.16-33.g5e69006b+007 — 2026-12-14
+
+A measuring build; nothing behaves differently.
+
+### 白い熊 GNU Jami
+
+#### 🔌 The connection trace also names the addresses this phone offers
+
+- With Settings → Diagnostics → “Connection attempts” on, each negotiation gets a third line,
+  written at the moment the phone packs its offer or its answer: the addresses it hands to the
+  peer, by kind. Together with the two lines of +006 this shows whether an answer left before the
+  phone knew its outside and relayed addresses (`patches/dhtnet-negotiation-state.patch`).
+
+---
+
 ## 20261208-01+2026-12-09.16-33.g5e69006b+006 — 2026-12-14
 
 The phone no longer goes to sleep in the middle of building a connection.
