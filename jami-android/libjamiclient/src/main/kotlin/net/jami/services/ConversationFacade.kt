@@ -589,7 +589,12 @@ class ConversationFacade(
     private fun getSmartlist(account: Account): Single<Account> {
         val actions: MutableList<Completable> = ArrayList(account.getConversations().size + 1)
         for (c in account.getConversations()) {
-            if (c.isSwarm && !c.isSyncing()) actions.add(c.lastElementLoaded)
+            // SK-FIRSTLOAD: a conversation whose history request goes unanswered must not keep the whole list
+            // back. After FIRST_LOAD_WAIT_S the list is shown with what has arrived and the request is repeated.
+            if (c.isSwarm && !c.isSyncing()) actions.add(c.lastElementLoaded
+                .timeout(FIRST_LOAD_WAIT_S, java.util.concurrent.TimeUnit.SECONDS)
+                .doOnError { e -> if (e is java.util.concurrent.TimeoutException) mAccountService.firstLoadTimedOut(c) }
+                .onErrorComplete { it is java.util.concurrent.TimeoutException })
         }
         if (!account.isJami)
             actions.add(mHistoryService.getSmartlist(account.accountId)
@@ -956,6 +961,8 @@ class ConversationFacade(
     companion object {
         /** shiroikuma: how long to let the recorder finalise its container before indexing it. */
         private const val RECORDING_FINALIZE_DELAY_S = 3L
+        /** SK-FIRSTLOAD: how long the conversation list waits for one conversation's first history answer. */
+        private const val FIRST_LOAD_WAIT_S = 8L
 
         private val TAG = ConversationFacade::class.simpleName!!
     }
