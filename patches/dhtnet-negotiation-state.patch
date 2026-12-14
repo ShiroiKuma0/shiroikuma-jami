@@ -14,7 +14,7 @@
              connectionInfo["remoteAddress"] = ice_->getRemoteAddress(ICE_COMP_ID_SIP_TRANSPORT);
          }
 --- a/src/ice_transport.cpp	2026-12-14 10:47:51.099006100 +0100
-+++ b/src/ice_transport.cpp	2026-12-14 10:48:04.298468872 +0100
++++ b/src/ice_transport.cpp	2026-12-14 11:30:58.715088655 +0100
 @@ -366,6 +366,7 @@
      // SK-ICEDIAG: identity + wall clock for the lifecycle census, and a spin counter so a
      // long-lived transport reports its ICE state periodically rather than every iteration.
@@ -86,3 +86,25 @@
      auto status = pj_ice_strans_start_ice(pimpl_->icest_,
                                            pj_strset(&ufrag, (char*) sdp.ufrag.c_str(), sdp.ufrag.size()),
                                            pj_strset(&pwd, (char*) sdp.pwd.c_str(), sdp.pwd.size()),
+@@ -1848,6 +1891,21 @@
+                                      tcp_type));
+     }
+ 
++    {
++        // SK-NEGO: what THIS side offers. This function is what packs the offer and the answer, so the line's
++        // time is the moment the candidates left — an answer packed before the reflexive and relayed addresses
++        // were gathered shows here as a list without them.
++        std::string skOwn;
++        for (unsigned i = 0; i < cand_cnt; ++i) {
++            char skAddr[PJ_INET6_ADDRSTRLEN + 10];
++            skOwn += ' ';
++            skOwn += Impl::getCandidateType(&cand[i]);
++            skOwn += cand[i].transport == PJ_CAND_TCP_ACTIVE ? "/act=" : cand[i].transport == PJ_CAND_TCP_PASSIVE ? "/pas=" : "=";
++            skOwn += pj_sockaddr_print(&cand[i].addr, skAddr, sizeof(skAddr), 3);
++        }
++        SK_ICE("nego #%u own(%u):%s", pimpl_->skId_, cand_cnt, skOwn.c_str());
++    }
++
+     return res;
+ }
+ std::vector<std::string>
