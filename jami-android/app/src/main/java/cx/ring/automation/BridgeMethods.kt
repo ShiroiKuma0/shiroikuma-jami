@@ -57,6 +57,8 @@ object BridgeMethods {
         Triple("bridge_alive_since", "account,after_seq?,limit?", "items[seq,type=alive,kind=alive|note,account,from,text,ts], last_seq, count"),
         Triple("bridge_wake", "minutes? (default 2, max 30)", "asleep_before"),
         Triple("bridge_keep_awake", "on? (\"1\"|\"0\"; omit to read)", "keep_awake"),
+        Triple("bridge_diag", "set? (\"key=1,key=0,…\"; omit to read; keys as returned)",
+            "groups (\"key=1,key=0,…\" — every switch of Settings → Diagnostics after the change)"),
     )
 
     fun call(ctx: Context, method: String, extras: Bundle?): Bundle = try {
@@ -118,6 +120,21 @@ object BridgeMethods {
                 x.getString("on")?.let { Bridge.setKeepAwake(it == "1" || it.equals("true", true)) }
                 if (Bridge.keepAwake()) JamiApplication.instance?.automationWake(0L, "keep_awake on")
                 ok().apply { putString("keep_awake", b(Bridge.keepAwake())) }
+            }
+            // SK-BRIDGEDIAG: the switches of Settings → Diagnostics, for a phone nobody is standing at.
+            "bridge_diag" -> {
+                val groups = cx.ring.utils.DiagPrefs.Group.entries
+                x.getString("set")?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }?.let { items ->
+                    val wanted = items.map { item ->
+                        val k = item.substringBefore('=').trim()
+                        val v = item.substringAfter('=', "").trim()
+                        val g = groups.firstOrNull { it.key == k } ?: return err("no such switch: $k")
+                        if (v != "1" && v != "0") return err("bad value for $k: use 1 or 0")
+                        g to (v == "1")
+                    }
+                    for ((g, v) in wanted) if (cx.ring.utils.DiagPrefs.isOn(g) != v) cx.ring.utils.DiagPrefs.set(ctx, g, v)
+                }
+                ok().apply { putString("groups", groups.joinToString(",") { "${it.key}=${if (cx.ring.utils.DiagPrefs.isOn(it)) 1 else 0}" }) }
             }
             else -> err("unknown method: $method")
         }
