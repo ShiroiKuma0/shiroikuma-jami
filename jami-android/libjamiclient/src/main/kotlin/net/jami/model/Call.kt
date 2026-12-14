@@ -40,6 +40,10 @@ class Call(
     var callStatus = CallStatus.NONE
         private set
 
+    /** SK-TELECOMCAUSE: whether this side ended the call, and how — the daemon's "hung up" does not say. */
+    @Volatile
+    var skEndedHere = ENDED_HERE_NO
+
     var timestamp: Long = 0
     var timestampEnd: Long = 0
 
@@ -227,5 +231,10 @@ class Call(
         const val KEY_REGISTERED_NAME = "REGISTERED_NAME"
         const val KEY_DURATION = "duration"
         const val KEY_CONF_ID = "CONF_ID"
+
+        // SK-TELECOMCAUSE
+        const val ENDED_HERE_NO = 0
+        const val ENDED_HERE_HUNG_UP = 1
+        const val ENDED_HERE_REFUSED = 2
     }
 }

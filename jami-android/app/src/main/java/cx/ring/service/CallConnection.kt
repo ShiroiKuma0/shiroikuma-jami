@@ -110,8 +110,13 @@ class CallConnection(
                             CallStatus.HOLD -> setOnHold()
                             CallStatus.INACTIVE -> setDisconnected(DisconnectCause(DisconnectCause.LOCAL))
                             CallStatus.FAILURE -> setDisconnected(DisconnectCause(DisconnectCause.ERROR))
-                            CallStatus.BUSY,
-                            CallStatus.HUNGUP -> setDisconnected(DisconnectCause(DisconnectCause.REMOTE))
+                            CallStatus.BUSY -> setDisconnected(DisconnectCause(DisconnectCause.REMOTE))
+                            // SK-TELECOMCAUSE: upstream reported REMOTE for every hang-up, our own included
+                            CallStatus.HUNGUP -> setDisconnected(DisconnectCause(when (call.skEndedHere) {
+                                Call.ENDED_HERE_HUNG_UP -> DisconnectCause.LOCAL
+                                Call.ENDED_HERE_REFUSED -> DisconnectCause.REJECTED
+                                else -> DisconnectCause.REMOTE
+                            }))
                             CallStatus.OVER -> dispose()
                             else -> {}
                         }
