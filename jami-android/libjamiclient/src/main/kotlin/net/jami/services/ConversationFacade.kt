@@ -360,8 +360,10 @@ class ConversationFacade(
                      // OUR request. While a stuck message marks the contact as verified unreachable,
                      // that is no evidence of the contact: every unanswered redial used to paint a
                      // red dot blue again for its 30 s (2026-11-30). Only an open channel counts.
+                     // SK-BLUEWAIT: that holds for a contact that is not announced; an announced one is blue anyway.
                      if (conn == net.jami.model.Contact.PresenceStatus.AVAILABLE && uri != null &&
-                         net.jami.utils.PeerReachability.isUnreachable(conversation.accountId, uri))
+                         net.jami.utils.PeerReachability.isUnreachable(conversation.accountId, uri) &&
+                         !net.jami.utils.PeerReachability.isUnansweredAnnounced(conversation.accountId, uri))
                          conn = net.jami.model.Contact.PresenceStatus.OFFLINE
                      val s = if (rank(conn) >= rank(cvm.presence)) conn else cvm.presence
                      if (s == net.jami.model.Contact.PresenceStatus.CONNECTED) { best = s; break }
