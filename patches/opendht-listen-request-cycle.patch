@@ -1,0 +1,22 @@
+--- a/src/dht_proxy_client.cpp
++++ b/src/dht_proxy_client.cpp
+@@ -1319,10 +1319,17 @@
+             std::lock_guard l(requestLock_);
+             requests_[reqid] = request;
+         }
+-        request->add_on_status_callback([request, seconds = this->listenKeepIdle()](unsigned status_code) {
++        // SK-REQCYCLE: a weak reference. The callback is stored in the request itself, and a
++        // request's callbacks are never cleared, so capturing the shared pointer here made every
++        // listen, subscribe and resubscribe request own itself: none was ever freed, and each kept
++        // its connection with a 64 KB read buffer (2,047 of them after ten hours, 2026-12-14).
++        request->add_on_status_callback([wrequest = std::weak_ptr<http::Request>(request),
++                                         seconds = this->listenKeepIdle()](unsigned status_code) {
+             if (status_code == 200) {
+                 // increase TCP_KEEPIDLE to save power
+-                request->get_connection()->set_keepalive(seconds);
++                if (auto request = wrequest.lock())
++                    if (auto conn = request->get_connection())
++                        conn->set_keepalive(seconds);
+             }
+         });
+         request->send();
