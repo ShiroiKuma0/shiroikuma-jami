@@ -40,4 +40,22 @@ object ActiveServiceMonitor {
     fun onServiceStopped() {
         countSubject.onNext(count.updateAndGet { if (it > 0) it - 1 else 0 })
     }
+
+    // SK-HOLDWHY: which services these are — a running service keeps the accounts awake without a limit,
+    // and on 2026-12-14 nothing could say which one had done so for half an hour.
+    private val named = java.util.concurrent.ConcurrentHashMap<String, Int>()
+
+    fun onServiceStarted(name: String) {
+        named.merge(name, 1, Int::plus)
+        onServiceStarted()
+        cx.ring.application.JamiApplication.instance?.wakeLog("service started: $name (running: ${names()})")
+    }
+
+    fun onServiceStopped(name: String) {
+        named.computeIfPresent(name) { _, n -> if (n > 1) n - 1 else null }
+        onServiceStopped()
+        cx.ring.application.JamiApplication.instance?.wakeLog("service stopped: $name (running: ${names()})")
+    }
+
+    fun names(): String = named.keys.sorted().joinToString(", ").ifEmpty { "unnamed" }
 }
