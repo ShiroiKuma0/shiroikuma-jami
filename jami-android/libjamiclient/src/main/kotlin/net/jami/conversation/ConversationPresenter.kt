@@ -19,6 +19,7 @@ package net.jami.conversation
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.Observable
 import io.reactivex.rxjava3.core.Scheduler
+import io.reactivex.rxjava3.core.Single
 import io.reactivex.rxjava3.disposables.CompositeDisposable
 import io.reactivex.rxjava3.schedulers.Schedulers
 import io.reactivex.rxjava3.subjects.BehaviorSubject
@@ -672,6 +673,26 @@ class ConversationPresenter @Inject constructor(
 
     fun setSearchQuery(query: String) {
         searchQuerySubject?.onNext(query)
+    }
+
+    /** shiroikuma fork, SK-CONVSEARCH: every message of this conversation that matches [regex] (text, and
+     *  the names of files), in one list once the daemon has walked the whole history. */
+    fun skSearch(regex: String): Single<List<net.jami.model.interaction.Interaction>> {
+        val c = mConversation ?: return Single.never()
+        return accountService.searchConversation(c.accountId, c.uri, regex)
+            .timeout(60, TimeUnit.SECONDS)
+            .reduce(emptyList<net.jami.model.interaction.Interaction>()) { acc, r ->
+                // A reaction or an edit is a commit of its own, not a message.
+                acc + r.results.filter { it.reactToId.isNullOrEmpty() && it.edit.isNullOrEmpty() }
+            }
+            .observeOn(uiScheduler)
+    }
+
+    /** shiroikuma fork, SK-CONVHEADER: (received, sent) messages of this conversation — text and files,
+     *  the same set the conversation search walks. */
+    fun skCountMessages(): Single<Pair<Int, Int>> = skSearch("").map { list ->
+        val received = list.count { it.isIncoming }
+        Pair(received, list.size - received)
     }
 
     fun startSearch() {

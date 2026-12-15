@@ -53,10 +53,17 @@
     <color name="sk_role_list_divider">#FFB2B200</color>
     <color name="sk_role_list_selected">#FF333300</color>
     <color name="sk_role_list_selected_text">#FFFFFF00</color>
+    <color name="sk_role_filter_icon_contacts">#FF00A550</color>
+    <color name="sk_role_filter_icon_groups">#FF0066FF</color>
+    <color name="sk_role_filter_icon_feeds">#FFFF8000</color>
     <color name="sk_role_field_text">#FFFFFF00</color>
     <color name="sk_role_field_ground">#FF000000</color>
     <color name="sk_role_field_frame">#FFFFFF00</color>
     <color name="sk_role_bar_ground">#FF000000</color>
+    <color name="sk_role_bar_icon_search">#FFFFFF00</color>
+    <color name="sk_role_bar_icon_call">#FF00A550</color>
+    <color name="sk_role_bar_icon_video">#FF00A550</color>
+    <color name="sk_role_bar_icon_details">#FF00B0FF</color>
     <color name="sk_role_call_ctrl">#FFFFFF00</color>
     <color name="sk_role_call_ctrl_ground">#FF000000</color>
     <color name="sk_role_call_ctrl_active">#FFFF5252</color>

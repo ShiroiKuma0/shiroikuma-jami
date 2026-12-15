@@ -165,8 +165,8 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
                 updateThreadHeader()
             } else if (threadNavigation.target != null)
                 cancelThreadNavigation()
-            else if (binding?.toolbar?.menu?.findItem(R.id.conv_search)?.isActionViewExpanded == true)
-                binding?.toolbar?.menu?.findItem(R.id.conv_search)?.collapseActionView()
+            else if (skSearch?.let { !it.inBand && it.isActive() } == true)
+                skSearch?.close()
             else closeThread()
         }
     }
@@ -805,7 +805,9 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
         }, if (retry) 300 else 900)
     }
 
-    override fun scrollToMessage(messageId: String, highlight: Boolean) {
+    override fun scrollToMessage(messageId: String, highlight0: Boolean) {
+        // SK-CONVSEARCH frames its match itself; upstream's highlight paints the row for good.
+        val highlight = highlight0 && messageId != skSearch?.highlightId
         val histList = binding?.histList ?: return
         if (threadState.enabled) {
             val projection = ConversationThreads(mAdapter?.history.orEmpty())
@@ -985,6 +987,7 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
             toolbar.setNavigationOnClickListener { activity?.onBackPressedDispatcher?.onBackPressed() }
             toolbar.setOnClickListener { presenter.openContact() }
             toolbar.addMenuProvider(menuProvider)
+            skSetUp(this)
             // Long-press on the ⋮ overflow opens the UI settings page (白い熊, 2026-07-25).
             // The overflow button is toolbar-internal, so hook it whenever a layout pass
             // materializes it; tap behaviour is untouched.
@@ -1188,6 +1191,7 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
         inlineAudioRecorder?.release()
         inlineAudioRecorder = null
         unbindLocationService()
+        skTearDown()
         mAdapter = null
         threadAdapter = null
         super.onDestroyView()
@@ -1733,26 +1737,20 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
             val canCall = currentBottomView == binding?.cvMessageInput && presenter.canCall()
             menu.findItem(R.id.conv_action_audiocall)?.isVisible = canCall
             menu.findItem(R.id.conv_action_videocall)?.isVisible = canCall
-            val searchMenuItem = menu.findItem(R.id.conv_search)
-            searchMenuItem.setOnActionExpandListener(object : MenuItem.OnActionExpandListener {
-                override fun onMenuItemActionCollapse(item: MenuItem): Boolean {
-                    presenter.stopSearch()
-                    binding?.searchList?.isVisible = false
-                    currentBottomView?.startAnimation(AnimationUtils.loadAnimation(requireContext(), R.anim.fade_in))
-                    return true
+            // SK-WIDEFILTERS (白い熊, 2026-12-15): the bar's icons in colour, search among them.
+            listOf(R.id.conv_search to cx.ring.sk.SkRole.BAR_ICON_SEARCH, R.id.conv_action_audiocall to cx.ring.sk.SkRole.BAR_ICON_CALL,
+                R.id.conv_action_videocall to cx.ring.sk.SkRole.BAR_ICON_VIDEO, R.id.conv_conversation_details to cx.ring.sk.SkRole.BAR_ICON_DETAILS
+            ).forEach { (id, role) ->
+                menu.findItem(id)?.let {
+                    skEnlargeIcon(it)
+                    androidx.core.view.MenuItemCompat.setIconTintList(it, ColorStateList.valueOf(cx.ring.sk.skColor(role)))
                 }
-
-                override fun onMenuItemActionExpand(item: MenuItem): Boolean {
-                    presenter.startSearch()
-                    binding?.searchList?.isVisible = true
-                    return true
-                }
-            })
-
-            (searchMenuItem.actionView as? SearchView)?.let {
-                it.setOnQueryTextListener(this@ConversationFragment)
-                it.queryHint = getString(R.string.conversation_search_hint)
             }
+            menu.findItem(R.id.conv_search)?.isVisible = menu.findItem(R.id.conv_search)?.isVisible == true && skSearch?.inBand != true
+            // SK-CONVSEARCH: an item under ⋮, so that ⋮ (and its long-press) stays when the search leaves the header.
+            if (menu.findItem(R.id.sk_menu_ui_settings) == null)
+                menu.add(Menu.NONE, R.id.sk_menu_ui_settings, 1000, R.string.sk_misc_ui_page_title)
+                    .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
         }
 
         override fun onMenuItemSelected(item: MenuItem): Boolean {
@@ -1761,6 +1759,8 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
                 R.id.conv_action_videocall -> presenter.goToCall(true)
                 R.id.conv_conversation_details -> presenter.openContact()
                 R.id.conv_action_peer_services -> showPeerServicesBottomSheet()
+                R.id.conv_search -> skSearch?.open()
+                R.id.sk_menu_ui_settings -> openUiSettingsPage()
                 else -> return false
             }
             return true
@@ -1890,6 +1890,7 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
         val avatar = AvatarFactory.getAvatar(requireContext(), conversation).blockingGet()
         mParticipantAvatars[conversation.uri.rawRingId] = AvatarDrawable(avatar)
         setupActionbar(conversation, avatar)
+        skUpdateHeader(conversation)
         binding?.toolbar?.menu?.findItem(R.id.conv_conversation_details)?.setTitle(
             if (conversation.isFeed()) R.string.feed_details else R.string.conversation_details
         )
@@ -2109,7 +2110,7 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
 
     override fun switchToConversationView() {
         binding?.apply {
-            toolbar.menu.findItem(R.id.conv_search).isVisible = true
+            toolbar.menu.findItem(R.id.conv_search).isVisible = skSearch?.inBand != true
             toolbar.menu.findItem(R.id.conv_action_videocall).isVisible = presenter.canCall()
             toolbar.menu.findItem(R.id.conv_action_audiocall).isVisible = presenter.canCall()
             cvMessageInput.visibility = View.VISIBLE
@@ -2391,6 +2392,154 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
                 b.setOnLongClickListener(overflowLongPress)
                 break
             }
+        }
+    }
+
+    // ===================== shiroikuma fork: SK-CONVSEARCH / SK-CONVHEADER =====================
+
+    private var skSearch: SkConvSearch? = null
+    /** The search bar, for SkWideFilterRow (null while the fragment has no view). */
+    fun skSearchBar(): SkConvSearch? = skSearch
+    private var skCounts: Pair<Int, Int>? = null
+    private var skCountsFor: net.jami.model.Uri? = null
+    private var skCountDisposable: io.reactivex.rxjava3.disposables.Disposable? = null
+    private val skRecount = Runnable { skCount() }
+    private val skAdapterObserver = object : RecyclerView.AdapterDataObserver() {
+        override fun onItemRangeInserted(positionStart: Int, itemCount: Int) {
+            val v = binding?.root ?: return
+            v.removeCallbacks(skRecount); v.postDelayed(skRecount, 3000)
+        }
+    }
+    private var skObserved: ConversationAdapter? = null
+
+    private fun skSetUp(b: FragConversationBinding) {
+        val bar = b.root.findViewById<View>(R.id.sk_conv_search_bar) ?: return
+        skSearch = SkConvSearch(bar, b.histList,
+            search = { presenter.skSearch(it) },
+            positionOf = { visibleAdapter?.getMessagePosition(it) ?: -1 },
+            jump = { presenter.scrollToMessage(it) },
+            onInBandChanged = { inBand ->
+                binding?.toolbar?.menu?.findItem(R.id.conv_search)?.isVisible = !inBand && currentBottomView == binding?.cvMessageInput
+            })
+        // The avatar takes the header's full height (SK-CONVHEADER).
+        (b.skContactStatus.parent as? ViewGroup)?.clipChildren = false
+        b.toolbar.clipChildren = false
+        b.toolbar.addOnLayoutChangeListener { tb, _, top, _, bottom, _, _, _, _ ->
+            val av = binding?.conversationAvatar ?: return@addOnLayoutChangeListener
+            val density = tb.resources.displayMetrics.density
+            val size = (bottom - top) - (8 * density).toInt()
+            if (size > 0 && av.layoutParams.height != size) tb.post {
+                av.layoutParams = av.layoutParams.apply { width = size; height = size }
+            }
+            // The line under the username runs on under the icons when it lies below them (a tall
+            // header), instead of stopping where the icons begin (白い熊, 2026-12-15).
+            val line = binding?.skContactStatus ?: return@addOnLayoutChangeListener
+            val block = line.parent as? View ?: return@addOnLayoutChangeListener
+            val lineTop = block.top + line.top
+            // The icons sit level with the name, not in the middle of a tall header (白い熊, 2026-12-15).
+            val amv = (0 until (tb as ViewGroup).childCount).map { tb.getChildAt(it) }
+                .firstOrNull { it is androidx.appcompat.widget.ActionMenuView }
+            var iconsBottom = (bottom - top) / 2 + (16 * density).toInt()
+            val item = (amv as? ViewGroup)?.takeIf { it.childCount > 0 }?.getChildAt(0)
+            if (amv != null && item != null) {
+                // The menu view can be as tall as the header; measure from an icon cell, not from it.
+                val title = binding?.contactTitle
+                val nameMid = block.top + (title?.let { it.top + it.height / 2 } ?: 0)
+                val iconMid = amv.top + item.top + item.height / 2
+                val dy = (nameMid - iconMid).toFloat().coerceAtMost(0f)
+                if (amv.translationY != dy) amv.translationY = dy
+                iconsBottom = (iconMid + dy + 16 * density).toInt()
+            }
+            val belowIcons = lineTop >= iconsBottom
+            val want = if (belowIcons) tb.width - tb.paddingRight - (12 * density).toInt() - block.left - line.left
+                else ViewGroup.LayoutParams.MATCH_PARENT
+            if (want != line.layoutParams.width && (want > 0 || want == ViewGroup.LayoutParams.MATCH_PARENT)) tb.post {
+                line.layoutParams = line.layoutParams.apply { width = want }
+            }
+        }
+    }
+
+    private fun skTearDown() {
+        skSearch?.release(); skSearch = null
+        skObserved?.unregisterAdapterDataObserver(skAdapterObserver); skObserved = null
+        skCountDisposable?.dispose(); skCountDisposable = null
+        binding?.root?.removeCallbacks(skRecount)
+    }
+
+    /** 3.1 of 2026-12-15: the header's icons 35 % larger (24 → 32 dp, the most a toolbar shows). */
+    private fun skEnlargeIcon(item: MenuItem) {
+        val icon = item.icon ?: return
+        if (icon is android.graphics.drawable.LayerDrawable && icon.numberOfLayers == 1 && icon.getId(0) == R.id.sk_menu_ui_settings) return
+        val px = (32 * resources.displayMetrics.density).toInt()
+        item.icon = android.graphics.drawable.LayerDrawable(arrayOf(icon.mutate())).apply {
+            setId(0, R.id.sk_menu_ui_settings)
+            setLayerSize(0, px, px)
+        }
+    }
+
+    private fun skCount() {
+        skCountDisposable?.dispose()
+        skCountDisposable = presenter.skCountMessages().subscribe({ c ->
+            skCounts = c
+            mConversationItem?.let { skUpdateHeader(it) }
+        }, { e -> Log.w(TAG, "message count failed", e) })
+    }
+
+    /** The line under the username: presence, when last connected, ⇩ received ⇧ sent (白い熊, 2026-12-15, 1.2). */
+    private fun skUpdateHeader(conversation: ConversationItemViewModel) {
+        val line = binding?.skContactStatus ?: return
+        val ctx = line.context
+        if (skCountsFor != conversation.uri) {
+            skCountsFor = conversation.uri; skCounts = null
+            skCount()
+        }
+        if (skObserved !== mAdapter) {
+            skObserved?.unregisterAdapterDataObserver(skAdapterObserver)
+            skObserved = mAdapter?.also { it.registerAdapterDataObserver(skAdapterObserver) }
+        }
+        val dim = ctx.getColor(R.color.sk_role_text_secondary)
+        val sb = android.text.SpannableStringBuilder()
+        fun add(text: CharSequence, color: Int) {
+            val start = sb.length
+            sb.append(text)
+            sb.setSpan(android.text.style.ForegroundColorSpan(color), start, sb.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        val peer = conversation.getContact()?.contact?.uri?.rawRingId
+        if (!conversation.isGroup() && !conversation.isFeed() && peer != null) {
+            val status = conversation.presenceStatus
+            val (word, color) = when (status) {
+                net.jami.model.Contact.PresenceStatus.CONNECTED ->
+                    R.string.sk_header_connected to cx.ring.utils.ColorPrefs.PRESENCE_CONNECTED
+                net.jami.model.Contact.PresenceStatus.AVAILABLE ->
+                    (if (net.jami.utils.PeerReachability.isUnansweredAnnounced(conversation.accountId, peer))
+                        R.string.sk_header_no_answer else R.string.sk_header_reachable) to cx.ring.utils.ColorPrefs.PRESENCE_AVAILABLE
+                else -> R.string.sk_header_offline to cx.ring.utils.ColorPrefs.MONITOR_OFFLINE
+            }
+            add(getString(word), cx.ring.utils.ColorPrefs.getColor(ctx, color))
+            val seen = if (status == net.jami.model.Contact.PresenceStatus.CONNECTED) {
+                cx.ring.utils.SkLastSeen.note(peer)
+                getString(R.string.sk_header_now)
+            } else cx.ring.utils.SkLastSeen.get(peer)?.let { getString(R.string.sk_header_seen, skWhen(it)) }
+            if (seen != null) add(" · $seen", dim)
+        }
+        skCounts?.let { (received, sent) ->
+            val nf = java.text.NumberFormat.getIntegerInstance()
+            if (sb.isNotEmpty()) add(" · ", dim)
+            add(getString(R.string.sk_header_counts, nf.format(received), nf.format(sent)), dim)
+        }
+        line.text = sb
+        line.isVisible = sb.isNotEmpty()
+    }
+
+    private fun skWhen(t: Long): String {
+        val ctx = requireContext()
+        val time = android.text.format.DateFormat.getTimeFormat(ctx).format(java.util.Date(t))
+        return when {
+            android.text.format.DateUtils.isToday(t) -> time
+            android.text.format.DateUtils.isToday(t + android.text.format.DateUtils.DAY_IN_MILLIS) ->
+                getString(R.string.sk_header_yesterday, time)
+            else -> android.text.format.DateUtils.formatDateTime(ctx, t,
+                android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_ABBREV_MONTH or android.text.format.DateUtils.FORMAT_SHOW_TIME)
         }
     }
 

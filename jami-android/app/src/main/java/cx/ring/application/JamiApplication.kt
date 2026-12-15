@@ -937,6 +937,7 @@ abstract class JamiApplication : Application() {
         cx.ring.utils.DiagFiles.init(this)
         cx.ring.utils.ConnTrace.init(this)
         cx.ring.utils.PresenceLog.init(this)
+        cx.ring.utils.SkLastSeen.init(this)  // SK-CONVHEADER: when each contact was last connected
         // SMS-over-Jami bridge: tap the daemon callbacks before any account loads (cx.ring.automation.Bridge).
         cx.ring.automation.Bridge.install(this)
         setupActivityListener()
