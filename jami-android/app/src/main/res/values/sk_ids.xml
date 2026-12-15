@@ -4,4 +4,6 @@
     <item name="sk_pill_main" type="id" />
     <item name="sk_pill_danger" type="id" />
     <item name="sk_row_icon" type="id" />
+    <item name="sk_filter_placeholder" type="id" />
+    <item name="sk_menu_ui_settings" type="id" />
 </resources>
