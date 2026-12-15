@@ -48,6 +48,10 @@ object SkTheme : Application.ActivityLifecycleCallbacks {
             }
         }, true)
     }
+    override fun onActivityPostCreated(activity: Activity, savedInstanceState: Bundle?) {
+        // A long press on a toolbar icon: our info dialog, not the grey system tooltip (SK-ICONINFO).
+        if (covers(activity)) SkIconInfo.attach(activity)
+    }
     override fun onActivityStarted(activity: Activity) {}
     override fun onActivityPaused(activity: Activity) {}
     override fun onActivityStopped(activity: Activity) {}
