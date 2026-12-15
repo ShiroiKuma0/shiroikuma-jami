@@ -69,10 +69,17 @@
     <string name="sk_role_label_list_divider">Oddělovač v seznamu</string>
     <string name="sk_role_label_list_selected">Podklad vybraného řádku</string>
     <string name="sk_role_label_list_selected_text">Text vybraného řádku</string>
+    <string name="sk_role_label_filter_icon_contacts">Ikona filtru: kontakty</string>
+    <string name="sk_role_label_filter_icon_groups">Ikona filtru: skupiny</string>
+    <string name="sk_role_label_filter_icon_feeds">Ikona filtru: kanály</string>
     <string name="sk_role_label_field_text">Psaný text</string>
     <string name="sk_role_label_field_ground">Podklad pole</string>
     <string name="sk_role_label_field_frame">Rámeček a podtržení pole</string>
     <string name="sk_role_label_bar_ground">Podklad horní lišty</string>
+    <string name="sk_role_label_bar_icon_search">Ikona lišty konverzace: hledat</string>
+    <string name="sk_role_label_bar_icon_call">Ikona lišty konverzace: hovor</string>
+    <string name="sk_role_label_bar_icon_video">Ikona lišty konverzace: videohovor</string>
+    <string name="sk_role_label_bar_icon_details">Ikona lišty konverzace: podrobnosti</string>
     <string name="sk_role_label_call_ctrl">Prstenec a symbol ovládacího prvku</string>
     <string name="sk_role_label_call_ctrl_ground">Podklad ovládacího prvku</string>
     <string name="sk_role_label_call_ctrl_active">Zapnutý ovládací prvek (ztlumeno, kamera vypnutá)</string>
@@ -162,4 +169,15 @@
     <string name="sk_misc_export_acc_failed">%1$s: uložení selhalo — %2$s</string>
     <string name="sk_misc_export_cannot_read">vybraný soubor nelze přečíst</string>
     <string name="sk_misc_restore_file_failed">nepodařilo se obnovit %1$s: %2$s</string>
+    <!-- SK-CONVSEARCH / SK-CONVHEADER (2026-12-15) -->
+    <string name="sk_search_older">Starší shoda</string>
+    <string name="sk_search_newer">Novější shoda</string>
+    <string name="sk_search_close">Zavřít hledání</string>
+    <string name="sk_header_connected">připojeno</string>
+    <string name="sk_header_reachable">dostupný</string>
+    <string name="sk_header_no_answer">neodpovídá</string>
+    <string name="sk_header_offline">offline</string>
+    <string name="sk_header_now">nyní</string>
+    <string name="sk_header_seen">naposledy %1$s</string>
+    <string name="sk_header_yesterday">včera %1$s</string>
 </resources>
