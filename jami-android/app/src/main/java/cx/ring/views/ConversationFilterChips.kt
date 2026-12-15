@@ -23,6 +23,8 @@ import androidx.core.view.isVisible
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import cx.ring.R
+import cx.ring.sk.SkRole
+import cx.ring.sk.skColor
 import net.jami.smartlist.ConversationFilter
 
 internal class ConversationFilterChips(
@@ -47,6 +49,14 @@ internal class ConversationFilterChips(
         ).forEach { (id, filter) -> group.findViewById<Chip>(id).tag = filter }
         addList.setOnClickListener { onCreateList() }
         group.setOnCheckedStateChangeListener(selectionListener)
+        // SK-WIDEFILTERS (白い熊, 2026-12-15): each kind's icon in its own colour; a chosen (filled) pill keeps
+        // the dark icon of upstream's selector, as "All" does.
+        listOf(R.id.filter_contacts to SkRole.FILTER_ICON_CONTACTS, R.id.filter_groups to SkRole.FILTER_ICON_GROUPS,
+            R.id.filter_feeds to SkRole.FILTER_ICON_FEEDS).forEach { (id, role) ->
+            group.findViewById<Chip>(id).chipIconTint = android.content.res.ColorStateList(
+                arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                intArrayOf(skColor(SkRole.ON_ACCENT), skColor(role)))
+        }
     }
 
     fun render(listNames: List<String>, selected: ConversationFilter, canCreate: Boolean = true) {

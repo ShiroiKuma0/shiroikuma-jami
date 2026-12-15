@@ -112,6 +112,9 @@ enum class SkRole(val key: String, val section: SkSection, val label: String, va
     LIST_DIVIDER("sk_list_divider", SkSection.LISTS, "List divider", SkDefault.Same { DIVIDER }),
     LIST_SELECTED("sk_list_selected", SkSection.LISTS, "Selected row ground", SkDefault.Mix({ BACKGROUND }, { ACCENT }, 0.20f)),
     LIST_SELECTED_TEXT("sk_list_selected_text", SkSection.LISTS, "Selected row text", SkDefault.Same { TEXT }),
+    FILTER_ICON_CONTACTS("sk_filter_icon_contacts", SkSection.LISTS, "Filter icon: contacts", SkDefault.Const(0xFF00A550.toInt())),
+    FILTER_ICON_GROUPS("sk_filter_icon_groups", SkSection.LISTS, "Filter icon: groups", SkDefault.Const(0xFF0066FF.toInt())),
+    FILTER_ICON_FEEDS("sk_filter_icon_feeds", SkSection.LISTS, "Filter icon: feeds", SkDefault.Const(0xFFFF8000.toInt())),
 
     // --- Text fields
     FIELD_TEXT("sk_field_text", SkSection.FIELDS, "Typed text", SkDefault.Same { TEXT }),
@@ -120,6 +123,10 @@ enum class SkRole(val key: String, val section: SkSection, val label: String, va
 
     // --- Bars
     BAR_GROUND("sk_bar_ground", SkSection.BARS, "Top bar ground", SkDefault.Same { BACKGROUND }),
+    BAR_ICON_SEARCH("sk_bar_icon_search", SkSection.BARS, "Conversation bar icon: search", SkDefault.Same { ACCENT }),
+    BAR_ICON_CALL("sk_bar_icon_call", SkSection.BARS, "Conversation bar icon: audio call", SkDefault.Same { MENU_ICON_CALL }),
+    BAR_ICON_VIDEO("sk_bar_icon_video", SkSection.BARS, "Conversation bar icon: video call", SkDefault.Same { MENU_ICON_CALL }),
+    BAR_ICON_DETAILS("sk_bar_icon_details", SkSection.BARS, "Conversation bar icon: details", SkDefault.Same { MENU_ICON_CONTACT }),
 
     // --- Call controls
     CALL_CTRL("sk_call_ctrl", SkSection.CALLS, "Control ring and glyph", SkDefault.Same { ACCENT }),
