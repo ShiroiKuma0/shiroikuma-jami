@@ -120,6 +120,7 @@ class HomeActivity : AppCompatActivity(), ContactPickerFragment.OnContactedPicke
     var mNotificationService: NotificationService
 
     private var mBinding: ActivityHomeBinding? = null
+    private var wideFilterRow: SkWideFilterRow? = null // SK-WIDEFILTERS
     private var mMigrationDialog: AlertDialog? = null
     private var mOverlayDialog: AlertDialog? = null                 // shiroikuma
     private var mOverlaySettingsOpened = false                      // shiroikuma
@@ -187,6 +188,7 @@ class HomeActivity : AppCompatActivity(), ContactPickerFragment.OnContactedPicke
         mBinding = ActivityHomeBinding.inflate(layoutInflater).also { binding ->
             setContentView(binding.root)
             //supportActionBar?.title = ""
+            wideFilterRow = SkWideFilterRow(this, binding.root, binding.panel, binding.skWideFilterHost).also { it.attach() }
             binding.panel.addPanelListener(object : TwoPaneLayout.PanelListener {
                 override fun onPanelOpened(panel: View) {
                     conversationBackPressedCallback.isEnabled = true
@@ -388,6 +390,7 @@ class HomeActivity : AppCompatActivity(), ContactPickerFragment.OnContactedPicke
         frameContent = null
         mHomeFragment = null
         mDisposable.dispose()
+        wideFilterRow?.detach(); wideFilterRow = null
         mBinding = null
     }
 

@@ -117,8 +117,11 @@ class Contact(val uri: Uri, val isUser: Boolean = false) {
         private set
 
     fun setPresence(present: PresenceStatus) {
+        val before = lastPresence
         lastPresence = present
         mContactPresenceEmitter?.onNext(present)
+        // SK-CONVHEADER: the app records when a contact was last connected (SkLastSeen).
+        skPresenceHook?.invoke(uri.rawRingId, before, present)
     }
 
     fun setSystemId(id: Long) {
@@ -174,6 +177,10 @@ class Contact(val uri: Uri, val isUser: Boolean = false) {
         Profile(custom.displayName ?: primary.displayName, custom.avatar ?: primary.avatar)
 
     companion object {
+        /** shiroikuma fork, SK-CONVHEADER: (peer, before, now) on every presence change. */
+        @JvmStatic @Volatile
+        var skPresenceHook: ((String, PresenceStatus, PresenceStatus) -> Unit)? = null
+
         private val TAG = Contact::class.simpleName!!
         const val UNKNOWN_ID = -1L
         const val DEFAULT_ID = 0L

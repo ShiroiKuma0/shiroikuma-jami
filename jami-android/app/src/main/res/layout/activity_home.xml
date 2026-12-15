@@ -41,6 +41,16 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
     </cx.ring.views.twopane.TwoPaneLayout>
 
+    <!-- SK-WIDEFILTERS: the conversation filter pills across both panes (SkWideFilterRow). -->
+    <LinearLayout
+        android:id="@+id/sk_wide_filter_host"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/sk_role_background"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone" />
+
     <androidx.fragment.app.FragmentContainerView
         android:id="@+id/frame"
         android:layout_width="match_parent"

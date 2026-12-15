@@ -63,10 +63,17 @@
     <string name="sk_role_label_list_divider">一覧の区切り線</string>
     <string name="sk_role_label_list_selected">選択した行の背景</string>
     <string name="sk_role_label_list_selected_text">選択した行の文字</string>
+    <string name="sk_role_label_filter_icon_contacts">絞り込みアイコン: 連絡先</string>
+    <string name="sk_role_label_filter_icon_groups">絞り込みアイコン: グループ</string>
+    <string name="sk_role_label_filter_icon_feeds">絞り込みアイコン: フィード</string>
     <string name="sk_role_label_field_text">入力した文字</string>
     <string name="sk_role_label_field_ground">入力欄の背景</string>
     <string name="sk_role_label_field_frame">入力欄の枠と下線</string>
     <string name="sk_role_label_bar_ground">上部バーの背景</string>
+    <string name="sk_role_label_bar_icon_search">会話バーのアイコン: 検索</string>
+    <string name="sk_role_label_bar_icon_call">会話バーのアイコン: 音声通話</string>
+    <string name="sk_role_label_bar_icon_video">会話バーのアイコン: ビデオ通話</string>
+    <string name="sk_role_label_bar_icon_details">会話バーのアイコン: 詳細</string>
     <string name="sk_role_label_call_ctrl">操作ボタンの輪と記号</string>
     <string name="sk_role_label_call_ctrl_ground">操作ボタンの背景</string>
     <string name="sk_role_label_call_ctrl_active">オンにした操作ボタン（消音中・カメラ停止中）</string>
@@ -153,4 +160,15 @@
     <string name="sk_misc_export_acc_failed">%1$s: 書き出しに失敗 — %2$s</string>
     <string name="sk_misc_export_cannot_read">選んだファイルを読み込めません</string>
     <string name="sk_misc_restore_file_failed">%1$s を復元できませんでした: %2$s</string>
+    <!-- SK-CONVSEARCH / SK-CONVHEADER (2026-12-15) -->
+    <string name="sk_search_older">古い一致へ</string>
+    <string name="sk_search_newer">新しい一致へ</string>
+    <string name="sk_search_close">検索を閉じる</string>
+    <string name="sk_header_connected">接続中</string>
+    <string name="sk_header_reachable">到達可能</string>
+    <string name="sk_header_no_answer">応答なし</string>
+    <string name="sk_header_offline">オフライン</string>
+    <string name="sk_header_now">現在</string>
+    <string name="sk_header_seen">最終接続 %1$s</string>
+    <string name="sk_header_yesterday">昨日 %1$s</string>
 </resources>
