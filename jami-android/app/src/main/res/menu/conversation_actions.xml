@@ -10,6 +10,12 @@
         app:showAsAction="always" />
 
     <item
+        android:id="@+id/conv_search"
+        android:icon="@drawable/baseline_search_24"
+        android:title="@string/conversation_search_hint"
+        app:showAsAction="always" />
+
+    <item
         android:id="@+id/conv_action_audiocall"
         android:icon="@drawable/outline_call_24"
         android:title="@string/ab_action_audio_call"
@@ -27,11 +33,5 @@
         android:title="@string/conversation_details"
         app:showAsAction="ifRoom" />
 
-    <item
-        android:id="@+id/conv_search"
-        android:icon="@drawable/baseline_search_24"
-        android:title="@string/conversation_search_hint"
-        app:actionViewClass="androidx.appcompat.widget.SearchView"
-        app:showAsAction="collapseActionView|never" />
 
 </menu>

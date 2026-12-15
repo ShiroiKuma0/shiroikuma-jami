@@ -71,10 +71,17 @@
     <string name="sk_role_label_list_divider">List divider</string>
     <string name="sk_role_label_list_selected">Selected row ground</string>
     <string name="sk_role_label_list_selected_text">Selected row text</string>
+    <string name="sk_role_label_filter_icon_contacts">Filter icon: contacts</string>
+    <string name="sk_role_label_filter_icon_groups">Filter icon: groups</string>
+    <string name="sk_role_label_filter_icon_feeds">Filter icon: feeds</string>
     <string name="sk_role_label_field_text">Typed text</string>
     <string name="sk_role_label_field_ground">Field ground</string>
     <string name="sk_role_label_field_frame">Field frame and underline</string>
     <string name="sk_role_label_bar_ground">Top bar ground</string>
+    <string name="sk_role_label_bar_icon_search">Conversation bar icon: search</string>
+    <string name="sk_role_label_bar_icon_call">Conversation bar icon: audio call</string>
+    <string name="sk_role_label_bar_icon_video">Conversation bar icon: video call</string>
+    <string name="sk_role_label_bar_icon_details">Conversation bar icon: details</string>
     <string name="sk_role_label_call_ctrl">Control ring and glyph</string>
     <string name="sk_role_label_call_ctrl_ground">Control ground</string>
     <string name="sk_role_label_call_ctrl_active">Control switched on (muted, camera off)</string>
@@ -162,4 +169,17 @@
     <string name="sk_misc_export_acc_failed">%1$s: export failed — %2$s</string>
     <string name="sk_misc_export_cannot_read">cannot read the selected file</string>
     <string name="sk_misc_restore_file_failed">could not restore %1$s: %2$s</string>
+    <!-- SK-CONVSEARCH / SK-CONVHEADER (2026-12-15) -->
+    <string name="sk_search_older">Older match</string>
+    <string name="sk_search_newer">Newer match</string>
+    <string name="sk_search_close">Close search</string>
+    <string name="sk_header_connected">connected</string>
+    <string name="sk_header_reachable">reachable</string>
+    <string name="sk_header_no_answer">not answering</string>
+    <string name="sk_header_offline">offline</string>
+    <string name="sk_header_now">now</string>
+    <string name="sk_header_seen">seen %1$s</string>
+    <string name="sk_header_yesterday">yesterday %1$s</string>
+    <string name="sk_search_count" translatable="false">%1$d / %2$d</string>
+    <string name="sk_header_counts" translatable="false">⇩ %1$s ⇧ %2$s</string>
 </resources>
