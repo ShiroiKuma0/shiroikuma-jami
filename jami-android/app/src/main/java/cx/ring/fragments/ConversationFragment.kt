@@ -1738,8 +1738,9 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
             menu.findItem(R.id.conv_action_audiocall)?.isVisible = canCall
             menu.findItem(R.id.conv_action_videocall)?.isVisible = canCall
             // SK-WIDEFILTERS (白い熊, 2026-12-15): the bar's icons in colour, search among them.
-            listOf(R.id.conv_search to cx.ring.sk.SkRole.BAR_ICON_SEARCH, R.id.conv_action_audiocall to cx.ring.sk.SkRole.BAR_ICON_CALL,
-                R.id.conv_action_videocall to cx.ring.sk.SkRole.BAR_ICON_VIDEO, R.id.conv_conversation_details to cx.ring.sk.SkRole.BAR_ICON_DETAILS
+            // SK-BARTRIM (白い熊, 2026-12-15): the details icon is gone (a tap on the name opens the
+            // same page) and the video call sits under ⋮ — conversation_actions.xml.
+            listOf(R.id.conv_search to cx.ring.sk.SkRole.BAR_ICON_SEARCH, R.id.conv_action_audiocall to cx.ring.sk.SkRole.BAR_ICON_CALL
             ).forEach { (id, role) ->
                 menu.findItem(id)?.let {
                     skEnlargeIcon(it)
