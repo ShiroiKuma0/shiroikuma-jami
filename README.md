@@ -490,6 +490,17 @@ With both panes showing, the split itself can be moved: **long-press the line be
 drag**, or pull the handle in its middle. Dragged to the far left, the list is hidden and the chat
 takes the whole screen; the handle stays at the left edge to bring the list back.
 
+With both panes showing, the filter pills (All / Contacts / Groups / Feeds / your lists) run across
+the **whole width**, and beside them stands the **search for the open conversation**: it jumps from
+match to match, frames each one, and counts them (“1 / 12”, ▲ older, ▼ newer) — the history never
+disappears behind a result list.
+
+## 🪪 A conversation header that says who is there
+
+The avatar fills the header, and under the name runs one line: the contact's state in the colour of
+its dot (connected, reachable, not answering, offline), when this phone last saw it connected, and
+the messages exchanged — **⇩ received ⇧ sent**.
+
 ## 🎙 One-way audio — when the phone runs a microphone that isn't there
 
 Some devices open a capture stream, report it healthy, light the microphone privacy indicator, and
