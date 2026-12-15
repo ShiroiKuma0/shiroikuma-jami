@@ -7,6 +7,99 @@ listed is built on top of stock.
 
 ---
 
+## 20261208-01+2026-12-09.16-33.g5e69006b+016 — 2026-12-15
+
+### 白い熊 GNU Jami
+
+- The header's icons now really move up to the name (in +015 they moved only a little, because the
+  measurement took the whole menu, which is as tall as the header), and the line under the name runs
+  on beneath them.
+
+---
+
+## 20261208-01+2026-12-09.16-33.g5e69006b+015 — 2026-12-15
+
+### 白い熊 GNU Jami
+
+- The header's icons sit level with the name instead of in the middle of the tall header, so the
+  line under the name runs on beneath them also when the contact has no username line.
+
+---
+
+## 20261208-01+2026-12-09.16-33.g5e69006b+014 — 2026-12-15
+
+### 白い熊 GNU Jami
+
+- The search field now really stands beside the pills with two panes; in +013 it never left the
+  conversation, and the header's magnifier did nothing.
+- The line under the username runs on under the header's icons, so “⇩ … ⇧ …” is no longer cut.
+
+---
+
+## 20261208-01+2026-12-09.16-33.g5e69006b+013 — 2026-12-15
+
+Search inside a conversation that counts its matches, and a header that says who is there.
+
+### 白い熊 GNU Jami
+
+#### 🔎 Search in this conversation
+
+- With two panes the search field stands in the band right of the filter pills, always visible; the
+  magnifier leaves the header. With one pane the header's magnifier opens the same field under the
+  header.
+- Opening the search no longer empties the conversation: the history stays on screen until you
+  type.
+- Typing jumps to the newest match and frames it; “1 / 12” counts the matches, ▲ goes to an older
+  one, ▼ to a newer one, Enter to the next older one, × closes. What is typed is searched as
+  letters, not as a pattern.
+
+#### 🪪 The conversation's header
+
+- The avatar takes the header's full height, with the back arrow centred on its left; with two
+  panes the header reaches down to the pills.
+- A third line under the username: the contact's state in the colour of its dot — “connected”,
+  “reachable”, “not answering” or “offline” — when it was last connected (“now”, “seen 10:52”,
+  “seen yesterday 22:40”) and the messages, “⇩ 3,872 ⇧ 2,876” (received, sent; reactions and
+  edits are not counted). The time is what this phone saw: while the accounts sleep, nothing is
+  seen.
+- The call, video and details icons are a third larger.
+- The ⋮ is back, with the UI page under it and on its long-press, as before.
+
+#### 🟨 The pills across the screen on the welcome screen too
+
+- With no conversation open, the pills span both panes as well.
+
+---
+
+## 20261208-01+2026-12-09.16-33.g5e69006b+011 — 2026-12-15
+
+The filter pills across the whole screen, coloured icons, and search one tap away in a conversation.
+
+### 白い熊 GNU Jami
+
+#### 🟨 The filter pills span both panes
+
+- With the list and a conversation side by side, the pills “All / Contacts / Groups / Feeds / your
+  lists / +” run across the whole width, under the search pill and the conversation's header; the
+  conversation leaves that band free. With one pane, or with anything but a conversation on the
+  right, they stay in the list as before. While they span both panes, the list's header no longer
+  scrolls away.
+
+#### 🎨 Coloured icons
+
+- In the pills: Contacts green, Groups blue, Feeds orange; a chosen pill keeps its dark icon on
+  the yellow ground, as “All” does.
+- In the conversation's header: search yellow, audio and video call green, details light blue.
+- Every one of these colours is a role on the UI page (“Lists” and “Top bars”), in English,
+  Japanese and Czech.
+
+#### 🔍 Search in this conversation is in the header
+
+- The magnifier stands in the conversation's header before the call icons; before it was only in
+  the ⋮ menu.
+
+---
+
 ## 20261208-01+2026-12-09.16-33.g5e69006b+010 — 2026-12-14
 
 Two lines where there was one, under a message that waits.
