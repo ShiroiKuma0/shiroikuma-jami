@@ -7,6 +7,16 @@ listed is built on top of stock.
 
 ---
 
+## 20261208-01+2026-12-09.16-33.g5e69006b+017 — 2026-12-15
+
+### 白い熊 GNU Jami
+
+- A long press on a toolbar icon — call, video, conversation details, every other action icon, and
+  the ← button — opens a black-yellow info dialog with the icon, its name and a “Close” pill,
+  instead of the grey system tooltip. The ⋮ button keeps its own long press.
+
+---
+
 ## 20261208-01+2026-12-09.16-33.g5e69006b+016 — 2026-12-15
 
 ### 白い熊 GNU Jami
