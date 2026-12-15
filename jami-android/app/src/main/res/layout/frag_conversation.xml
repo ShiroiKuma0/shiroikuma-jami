@@ -53,7 +53,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
+            android:layout_height="wrap_content"
+            android:minHeight="?attr/actionBarSize"
+            app:buttonGravity="center_vertical"
             app:menu="@menu/conversation_actions"
             app:navigationIcon="@drawable/abc_ic_ab_back_material"
             app:navigationIconTint="@color/sk_role_icon"
@@ -63,6 +65,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                 android:id="@+id/conversation_avatar"
                 android:layout_width="36dp"
                 android:layout_height="36dp"
+                android:layout_gravity="center_vertical"
                 android:layout_alignParentStart="true"
                 android:layout_centerVertical="true"
                 android:transitionName="conversationIcon"
@@ -94,9 +97,28 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                     android:singleLine="true"
                     android:textSize="14sp"
                     tools:text="@tools:sample/full_names" />
+
+                <!-- SK-CONVHEADER: presence, last seen, ⇩ received ⇧ sent. -->
+                <TextView
+                    android:id="@+id/sk_contact_status"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:textColor="@color/sk_role_text_secondary"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
             </LinearLayout>
 
         </com.google.android.material.appbar.MaterialToolbar>
+
+        <!-- SK-WIDEFILTERS: the band the filter pills take when they span both panes (SkWideFilterRow). -->
+        <View
+            android:id="@+id/sk_filter_spacer"
+            android:layout_width="match_parent"
+            android:layout_height="0dp" />
+
+        <include layout="@layout/sk_conv_search_bar" />
 
         <LinearLayout
             android:id="@+id/ongoing_call_pane"
