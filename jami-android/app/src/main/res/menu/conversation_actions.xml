@@ -25,13 +25,14 @@
         android:id="@+id/conv_action_videocall"
         android:icon="@drawable/outline_videocam_24"
         android:title="@string/ab_action_video_call"
-        app:showAsAction="always" />
+        app:showAsAction="never" />
 
     <item
         android:id="@+id/conv_conversation_details"
         android:icon="@drawable/outline_person_24"
         android:title="@string/conversation_details"
-        app:showAsAction="ifRoom" />
+        android:visible="false"
+        app:showAsAction="never" />
 
 
 </menu>
