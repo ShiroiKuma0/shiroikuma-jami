@@ -7,6 +7,15 @@ listed is built on top of stock.
 
 ---
 
+## 20261208-01+2026-12-09.16-33.g5e69006b+018 — 2026-12-15
+
+### 白い熊 GNU Jami
+
+- The conversation header no longer shows the person icon: a tap on the name opens the same details
+  page. The video call moved into the ⋮ menu; the audio call stays in the header.
+
+---
+
 ## 20261208-01+2026-12-09.16-33.g5e69006b+017 — 2026-12-15
 
 ### 白い熊 GNU Jami
