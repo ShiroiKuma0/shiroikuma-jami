@@ -7,6 +7,18 @@ listed is built on top of stock.
 
 ---
 
+## 20261208-01+2026-12-15.21-07.g23d5d9b8+001 — 2026-12-16
+
+### 白い熊 GNU Jami
+
+- A download that was interrupted and resumed no longer starts again from 0. When a second
+  connection answered an old resume request, its data was added at the end of the partial file
+  instead of at the position it belonged to; the file outgrew its size and was thrown away. The
+  partial file is now cut back to the position the sender resumes from, and a connection that would
+  leave a gap is refused (`SK-RESUMEPOS`).
+
+---
+
 ## 20261208-01+2026-12-15.21-07.g23d5d9b8+000 — 2026-12-16
 
 ### 白い熊 GNU Jami
