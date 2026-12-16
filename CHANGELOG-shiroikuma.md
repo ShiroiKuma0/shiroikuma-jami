@@ -7,6 +7,28 @@ listed is built on top of stock.
 
 ---
 
+## 20261208-01+2026-12-15.21-07.g23d5d9b8+000 — 2026-12-16
+
+### 白い熊 GNU Jami
+
+- No change of our own: the fork is rebased onto upstream's `23d5d9b82`. Our watchdog's
+  redial after a network change still skips accounts asleep in the background; with upstream's
+  change below, those accounts are no longer woken by the network change itself.
+
+### Upstream GNU Jami 5e69006b6..23d5d9b82
+
+Upstream's version stays 20261208-01; the daemon did not move.
+
+- When the network changes, or the phone enters or leaves idle, proxy accounts that were put to
+  sleep in the background stay asleep; they wake through the usual restore path, a push or the app
+  coming to the foreground (`3f6c2620a`, account: preserve background state on reconnect).
+- The Gradle wrapper moves from 9.7.0 to 9.9.4 (`7e86a149d`).
+- Internal: steadier reply and emoji UI tests (`a62d01006`), the headless emulator start in CI
+  (`bd10cb4c6`), Meson listed among the Android build requirements in upstream's README
+  (`23d5d9b82`).
+
+---
+
 ## 20261208-01+2026-12-09.16-33.g5e69006b+018 — 2026-12-15
 
 ### 白い熊 GNU Jami
