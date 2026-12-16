@@ -468,6 +468,11 @@ r bash -c 'grep -q SK-PROXYSWITCH daemon/src/client/configurationmanager.cpp || 
 # hang-up started the ringback after the hang-up had stopped it, and nothing stopped it again — the phone rang for
 # hours with no call. The guard tests call.cpp too: no other patch touches it, so a half-applied state shows there.
 r bash -c '(grep -q SK-RINGBACK daemon/src/manager.cpp && grep -q SK-RINGBACK daemon/src/call.cpp) || (cd daemon && patch -flp1) < patches/jami-ringback-owner.patch'
+# a resumed download starts where it was asked to (SK-RESUMEPOS, 2026-12-16; idempotent; daemon's OWN source:
+# data_transfer.cpp, generated on top of jami-outgoing-transfer-progress). The partial file was opened for appending,
+# so a late channel answering an old "?start=" request wrote its bytes after data already there; the file outgrew
+# its size, was deleted, and the download began again from 0. Uses sk_diag_on from jami-diag-gate.
+r bash -c 'grep -q SK-RESUMEPOS daemon/src/data_transfer.cpp || (cd daemon && patch -flp1) < patches/jami-resume-at-offset.patch'
 
 # CONTRIB SANITY GATE (2026-08-08) — MUST sit between the patch steps and the build.
 #

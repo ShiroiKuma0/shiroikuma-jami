@@ -1,0 +1,58 @@
+--- a/src/data_transfer.cpp	2026-12-16 11:33:59.118860585 +0100
++++ b/src/data_transfer.cpp	2026-12-16 11:34:15.145409578 +0100
+@@ -33,6 +33,19 @@
+ #include <opendht/rng.h>
+ #include <opendht/thread_pool.h>
+ 
++// SK-RESUMEPOS (2026-12-16): a resumed download appended at the end of the partial file whatever
++// offset the sender had been asked for. When a late channel answered an old request, its bytes
++// went after data already written, the file grew past its size and was deleted, and the download
++// began again from 0. The partial file is now cut back to the requested offset, or the channel is
++// refused when that offset lies beyond it. The lines go to the connections group of the diagnostics.
++extern "C" int sk_diag_on(int group);
++#if defined(__ANDROID__)
++#include <android/log.h>
++#define SK_RESUMEPOS(...) do { if (sk_diag_on(1)) __android_log_print(ANDROID_LOG_ERROR, "SK-RESUMEPOS", __VA_ARGS__); } while (0)
++#else
++#define SK_RESUMEPOS(...) do { } while (0)
++#endif
++
+ namespace jami {
+ 
+ namespace {
+@@ -904,6 +917,35 @@
+     const auto expectedSize = itW->second.totalSize;
+     const auto expectedSha3 = itW->second.sha3sum;
+ 
++    // SK-RESUMEPOS: the sender sends from `start`; the partial file must end exactly there.
++    {
++        const auto partialPath = temporaryPath(fileId, destinationPath);
++        std::error_code ec;
++        auto have = std::filesystem::exists(partialPath, ec) ? std::filesystem::file_size(partialPath, ec) : 0;
++        if (ec)
++            have = 0;
++        if (have > start) {
++            std::filesystem::resize_file(partialPath, start, ec);
++            SK_RESUMEPOS("%s: partial file %llu bytes, channel starts at %llu: cut back%s",
++                         fileId.c_str(),
++                         static_cast<unsigned long long>(have),
++                         static_cast<unsigned long long>(start),
++                         ec ? " FAILED" : "");
++            if (ec) {
++                JAMI_WARNING("Unable to cut partial file {} back to {}: {}", partialPath, start, ec.message());
++                dht::ThreadPool().io().run([channel] { channel->shutdown(); });
++                return;
++            }
++        } else if (have < start) {
++            SK_RESUMEPOS("%s: partial file %llu bytes, channel starts at %llu: refused",
++                         fileId.c_str(),
++                         static_cast<unsigned long long>(have),
++                         static_cast<unsigned long long>(start));
++            dht::ThreadPool().io().run([channel] { channel->shutdown(); });
++            return;
++        }
++    }
++
+     auto ifile = std::make_shared<IncomingFile>(std::move(channel),
+                                                 info,
+                                                 fileId,
