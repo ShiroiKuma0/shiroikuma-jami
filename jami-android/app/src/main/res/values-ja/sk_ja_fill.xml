@@ -545,7 +545,6 @@
     <string name="contact_lists_more">+%1$d</string>
     <string name="contact_lists_new">新しいリストの名前</string>
     <string name="contact_lists_add">新しい連絡先リスト</string>
-    <string name="contact_lists_save">保存</string>
     <string name="contact_lists_invalid">リスト名が長すぎるか、使えない文字が含まれています。</string>
     <string name="contact_lists_save_error">連絡先リストを保存できませんでした。もう一度お試しください。</string>
     <string name="contact_lists_assign">%1$s に連絡先を追加</string>
