@@ -188,6 +188,8 @@ abstract class JamiApplication : Application() {
          * while a push DID arrive; the foreground woke it and the message landed seconds later.
          */
         private val BACKGROUND_DEACTIVATION_ENABLED = true
+        internal fun from(context: Context): JamiApplication? =
+            context.applicationContext as? JamiApplication
     }
 
     @Inject
@@ -831,13 +833,19 @@ abstract class JamiApplication : Application() {
         LinkPreview.clearCache()
     }
 
-    fun bootstrapDaemon() {
-        runtimeRequested = true
+    fun bootstrapDaemon(deferUntilAfterBackup: Boolean = true): Boolean {
+        if (Looper.myLooper() != mainLooper) {
+            val startup = FutureTask { bootstrapDaemon(deferUntilAfterBackup) }
+            Handler(mainLooper).post(startup)
+            return startup.get()
+        }
         val backupGeneration = JamiBackupAgent.generation
-        if (!prepareRuntime()) return
+        val ready = prepareRuntime()
+        if (ready || deferUntilAfterBackup) runtimeRequested = true
+        if (!ready) return false
         if (daemon.isStarted) {
             startNetworkMonitoring()
-            return
+            return true
         }
         Log.d(TAG, "bootstrapDaemon")
         mExecutor.execute {
@@ -888,6 +896,7 @@ abstract class JamiApplication : Application() {
                 Log.e(TAG, "DRingService start failed", e)
             }
         }
+        return true
     }
 
     private fun scheduleRefreshJob() {
@@ -940,6 +949,9 @@ abstract class JamiApplication : Application() {
         cx.ring.utils.SkLastSeen.init(this)  // SK-CONVHEADER: when each contact was last connected
         // SMS-over-Jami bridge: tap the daemon callbacks before any account loads (cx.ring.automation.Bridge).
         cx.ring.automation.Bridge.install(this)
+        if (!JamiBackupAgent.isActive && ::mPreferencesService.isInitialized) {
+            mPreferencesService.loadDarkMode()
+        }
         setupActivityListener()
         // shiroikuma: start the daemon with the process, as before upstream 31ab7c557 made it
         // wait for the first activity or push. The fork's watchdog alarms, automation receivers
@@ -1055,8 +1067,7 @@ abstract class JamiApplication : Application() {
     }
 
     fun startDaemon(activityContext: Context) {
-        if (!prepareRuntime()) return
-        bootstrapDaemon()
+        if (!bootstrapDaemon(deferUntilAfterBackup = false)) return
         if (!DRingService.isRunning) {
             try {
                 if (mPreferencesService.settings.enablePermanentService) {

@@ -237,8 +237,7 @@ class JamiApplicationUnifiedPush : JamiApplication() {
 
     /** UnifiedPush message arrival (JamiPushService.onMessage). */
     fun onMessage(remoteMessage: Map<String, String>) {
-        if (!prepareRuntime()) return
-        bootstrapDaemon()
+        if (!bootstrapDaemon(deferUntilAfterBackup = false)) return
         if (PushEvidence.noteIfProbe(remoteMessage)) return   // self-test echo — not for the daemon
         PushEvidence.noteRealPush()
         PushEvidence.noteAccountPush(remoteMessage)
