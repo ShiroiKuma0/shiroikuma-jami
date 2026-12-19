@@ -7,6 +7,37 @@ listed is built on top of stock.
 
 ---
 
+## 20261208-01+2026-12-16.15-52.gaf0378c5+001 — 2026-12-19
+
+### 白い熊 GNU Jami
+
+- **The accounts are no longer shown as switched off after a long time without a network**
+  (`SK-ENABLEKEEP`). A re-register switches an account off for a second and a half; the proxy
+  switch, when it fell into that moment, wrote the “off” back into the account's settings, and
+  the app went on believing all four accounts were off — hollow rings on the dashboard beside
+  “online · healthy”, a yellow dot top left on an account drawn as off, and accounts that the
+  background wake-up skipped. The proxy switch now leaves the on/off setting alone, the end of a
+  re-register puts the app's own record right, and an account that the daemon reports registered
+  while the app holds it as off is read again.
+- **The “all accounts unregistered” rescue no longer hammers a network that has no way out**
+  (`SK-RESCUEPACE`). On an in-flight network it switched every account off and on every three to
+  ten minutes for hours. It now stands still while nothing can be reached (UDP and TCP blocked,
+  or no DHT proxy answering) and waits for a network change; otherwise it waits 3, 5, 10 and
+  then 20 minutes while its previous attempt brought nothing up. The proxy is never switched in
+  the seconds of a re-register. The history says each time why a rescue was skipped.
+- The fork is rebased onto upstream's `af0378c58`. The new translations
+  carry the fork's name “白い熊 GNU Jami” wherever the app names itself (four new Traditional
+  Chinese lines included). The Japanese “Save” of contact lists now comes from upstream's own
+  translation instead of ours.
+
+### Upstream GNU Jami 23d5d9b82..af0378c58
+
+- Translations updated (`af0378c58`, automatic bump of 2026-12-14): contact lists and feeds are
+  now translated into German, Spanish (all seven variants), Estonian, Chinese (seven variants),
+  Hakka and Min Nan, with smaller corrections in about twenty other languages, Japanese among them.
+
+---
+
 ## 20261208-01+2026-12-15.21-07.g23d5d9b8+001 — 2026-12-16
 
 ### 白い熊 GNU Jami
