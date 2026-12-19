@@ -58,8 +58,10 @@ export PATH="$HOME/android-sdk/build-tools/36.1.0:$JAVA_HOME/bin:$PATH"
 cd ~/git/shiroikuma-jami
 r git checkout custom
 
-# daemon-contrib fix (idempotent; submodule, not committed)
-r bash -c "grep -q -- '--without-idn --without-brotli' daemon/contrib/src/gnutls/rules.mak || sed -i 's/--without-idn/--without-idn --without-brotli --without-zstd/' daemon/contrib/src/gnutls/rules.mak"
+# daemon-contrib fix (idempotent; submodule, not committed). Since the 20261218-01 daemon (GnuTLS 3.8.14)
+# upstream's rules.mak carries --without-brotli and --without-zstd itself; the guard then finds the
+# flag and the sed does nothing.
+r bash -c "grep -q -- '--without-brotli' daemon/contrib/src/gnutls/rules.mak || sed -i 's/--without-idn/--without-idn --without-brotli --without-zstd/' daemon/contrib/src/gnutls/rules.mak"
 
 # SK-PATCHSUM (2026-08-06) — MUST run before every contrib guard below. Replaces the one-time
 # heals that used to sit here; keep this instead of adding another.
@@ -220,7 +222,7 @@ r bash -c 'om=daemon/contrib/src/opendht/rules.mak
 cp patches/opendht-proxy-connect-resilience.patch daemon/contrib/src/opendht/
 grep -q opendht-proxy-connect-resilience.patch "$om" || sed -i "s|^\t\$(MOVE)|\t\$(APPLY) \$(SRC)/opendht/opendht-proxy-connect-resilience.patch\n\t\$(MOVE)|" "$om"
 prev=opendht-proxy-connect-resilience
-for p in opendht-proxy-subscription-refresh opendht-proxy-subscription-diag opendht-push-refetch-hardening opendht-dht-message-stats-diag opendht-proxy-rx-stats opendht-suspend-aware-clock opendht-listen-request-cycle opendht-diag-gate; do
+for p in opendht-proxy-subscription-refresh opendht-proxy-subscription-diag opendht-push-refetch-hardening opendht-dht-message-stats-diag opendht-proxy-rx-stats opendht-suspend-aware-clock opendht-diag-gate; do
   cp "patches/$p.patch" daemon/contrib/src/opendht/
   grep -q "$p.patch" "$om" || sed -i "s|^\t\$(APPLY) \$(SRC)/opendht/$prev.patch\$|&\n\t\$(APPLY) \$(SRC)/opendht/$p.patch|" "$om"
   prev=$p
@@ -331,11 +333,8 @@ r bash -c 'd=daemon/contrib/build-aarch64-linux-android; if [ -d "$d/opendht" ] 
 # deliver?" acquittal reads, through jami-proxy-rx-stats.patch. Until then it parsed the SK-PROXYDIAG tick
 # out of logcat, so switching that diagnostic off (the default) silently disabled the acquittal.
 r bash -c 'd=daemon/contrib/build-aarch64-linux-android; if [ -d "$d/opendht" ] && ! grep -q SK-PROXYRX "$d/opendht/src/dht_proxy_client.cpp"; then (cd "$d/opendht" && patch -flp1) < patches/opendht-proxy-rx-stats.patch && rm -f "$d/.opendht"; fi'
-# opendht listen-request cycle (SK-REQCYCLE, 2026-12-14): sendListen's status callback captured the
-# request's own shared pointer, so no listen/subscribe/resubscribe request was ever freed — 64 KB of
-# read buffer each, the daemon's memory growing by about 20 MB an hour. Before the diag gate.
-r bash -c 'cp patches/opendht-listen-request-cycle.patch daemon/contrib/src/opendht/'
-r bash -c 'd=daemon/contrib/build-aarch64-linux-android; if [ -d "$d/opendht" ] && ! grep -q SK-REQCYCLE "$d/opendht/src/dht_proxy_client.cpp"; then (cd "$d/opendht" && patch -flp1) < patches/opendht-listen-request-cycle.patch && rm -f "$d/.opendht" "$d/.dhtnet"; fi'
+# SK-REQCYCLE (opendht-listen-request-cycle.patch) is GONE since OpenDHT 4.5.0-rc.5 (20261218-01 daemon):
+# it landed upstream as pull request 931 (ba214b00). Never re-add it.
 r bash -c 'd=daemon/contrib/build-aarch64-linux-android; if [ -d "$d/opendht" ] && ! grep -q SK-DIAGGATE "$d/opendht/src/dht.cpp"; then (cd "$d/opendht" && patch -flp1) < patches/opendht-diag-gate.patch; fi'   # SK-DIAGGATE, last
 
 # swarm redial backoff (SK-SWARMBACKOFF; idempotent; daemon's OWN source — no rules.mak, no contrib
@@ -463,11 +462,8 @@ r bash -c 'grep -q SK-DIALPEER daemon/src/client/configurationmanager.cpp || (cd
 # libjami::switchProxyServer(accountId, proxy): replaces the proxy the account drew and cached for two weeks; the
 # app re-registers. cx.ring.utils.ProxyGuard decides when — an account must never stay on a proxy that refuses it.
 r bash -c 'grep -q SK-PROXYSWITCH daemon/src/client/configurationmanager.cpp || (cd daemon && patch -flp1) < patches/jami-proxy-switch.patch'
-# the ringback tone belongs to a ringing call (SK-RINGBACK, 2026-12-14; idempotent; daemon's OWN source: manager.cpp/.h,
-# call.cpp/.h). AFTER jami-diag-gate (manager.cpp; it uses sk_diag_on). A "ringing" that arrived in the instant of a
-# hang-up started the ringback after the hang-up had stopped it, and nothing stopped it again — the phone rang for
-# hours with no call. The guard tests call.cpp too: no other patch touches it, so a half-applied state shows there.
-r bash -c '(grep -q SK-RINGBACK daemon/src/manager.cpp && grep -q SK-RINGBACK daemon/src/call.cpp) || (cd daemon && patch -flp1) < patches/jami-ringback-owner.patch'
+# SK-RINGBACK (jami-ringback-owner.patch) is GONE since the 20261218-01 daemon: it landed upstream as
+# Gerrit 37670 (2573ba315). Never re-add it.
 # a resumed download starts where it was asked to (SK-RESUMEPOS, 2026-12-16; idempotent; daemon's OWN source:
 # data_transfer.cpp, generated on top of jami-outgoing-transfer-progress). The partial file was opened for appending,
 # so a late channel answering an old "?start=" request wrote its bytes after data already there; the file outgrew

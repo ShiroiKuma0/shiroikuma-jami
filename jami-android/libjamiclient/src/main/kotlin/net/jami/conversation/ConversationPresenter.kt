@@ -59,6 +59,7 @@ class ConversationPresenter @Inject constructor(
 ) : RootPresenter<ConversationView>() {
     private var mConversation: Conversation? = null
     private var mConversationUri: Uri? = null
+    private var mAccountId: String? = null
     private var mConversationDisposable: CompositeDisposable? = null
     private val mVisibilityDisposable = CompositeDisposable().apply {
         mCompositeDisposable.add(this)
@@ -67,7 +68,7 @@ class ConversationPresenter @Inject constructor(
     private var searchQuerySubject: Subject<String>? = null
 
     fun init(conversationUri: Uri, accountId: String) {
-        if (conversationUri == mConversationUri) return
+        if (conversationUri == mConversationUri && accountId == mAccountId) return
         Log.w(TAG, "init $conversationUri $accountId")
         val settings = preferencesService.settings
         view?.setSettings(settings.enableLinkPreviews)
@@ -75,6 +76,7 @@ class ConversationPresenter @Inject constructor(
         val tOpen = System.currentTimeMillis()
         val tag = conversationUri.rawRingId.take(8)
         net.jami.utils.SkTrace.log { "SK-OPENDIAG open conv=$tag" }
+        mAccountId = accountId
         mCompositeDisposable.add(conversationFacade.getAccountSubject(accountId)
             .doOnSuccess { net.jami.utils.SkTrace.log { "SK-OPENDIAG account ready conv=$tag +${System.currentTimeMillis() - tOpen} ms" } }
             .flatMap { account: Account -> accountService.getConversationByUri(account, conversationUri).map { Pair(it, account) } }
@@ -106,6 +108,7 @@ class ConversationPresenter @Inject constructor(
         super.unbindView()
         mConversation = null
         mConversationUri = null
+        mAccountId = null
         mConversationDisposable?.let { conversationDisposable ->
             conversationDisposable.dispose()
             mConversationDisposable = null
@@ -433,16 +436,24 @@ class ConversationPresenter @Inject constructor(
     }
 
     fun sendFile(file: File, replyTo: String? = null) {
-        mCompositeDisposable.add(mConversationSubject.firstElement().subscribe({ conversation ->
-            // A picked file must finish sending even if its composer is closed.
-            conversationFacade.sendFile(conversation, conversation.uri, file, replyTo)
-                .observeOn(uiScheduler)
-                .subscribe({}, { error ->
-                    reportMessagingError(error, Error.INVALID_FILE)
-                })
-        }, { error ->
-            reportMessagingError(error, Error.INVALID_FILE)
-        }))
+        val accountId = mAccountId
+        val conversationUri = mConversationUri
+        val target = mConversation?.let { Single.just(it) }
+            ?: if (accountId != null && conversationUri != null) {
+                conversationFacade.resolveConversation(accountId, conversationUri)
+            } else {
+                return
+            }
+        // A picked file must finish sending even if its composer is closed.
+        conversationFacade.enqueueOutgoing(
+            target.flatMapCompletable { conversation ->
+                conversationFacade.sendFile(conversation, conversation.uri, file, replyTo)
+            }.subscribeOn(Schedulers.io())
+        )
+            .observeOn(uiScheduler)
+            .subscribe({}, { error ->
+                reportMessagingError(error, Error.INVALID_FILE)
+            })
     }
 
     private fun reportMessagingError(error: Throwable, fallback: Error = Error.GENERIC_ERROR) {
@@ -643,8 +654,13 @@ class ConversationPresenter @Inject constructor(
     }
 
     fun shareLocation() {
-        mCompositeDisposable.add(mConversationSubject.firstElement()
-            .subscribe { conversation -> view?.startShareLocation(conversation.accountId, conversation.uri.uri) })
+        mVisibilityDisposable.add(
+            mConversationSubject.firstElement()
+                .observeOn(uiScheduler)
+                .subscribe { conversation ->
+                    view?.startShareLocation(conversation.accountId, conversation.uri.uri)
+                }
+        )
     }
 
     fun showExtensionListHandlers() {
