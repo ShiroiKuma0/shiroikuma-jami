@@ -237,6 +237,15 @@ object ConnectionWatchdog {
     @Volatile private var lastZeroRegRecoverMs = 0L    // last recover fired by the all-unregistered rescue
     private const val ZERO_REG_LIMIT_MS = 120_000L     // every account unregistered this long = act, wedge window or not
     private const val ZERO_REG_RETRY_MS = 180_000L     // …and no oftener than this, so the rescue cannot hot-loop
+    // SK-RESCUEPACE (2026-12-18). On an in-flight network no account could register for hours and
+    // the rescue re-registered all four every 3-10 minutes — each time switching every account off
+    // and on, to no effect. It now stands still while there is no usable way out (it waits for a
+    // network change), and while its previous attempt brought nothing up it waits longer each time.
+    private val ZERO_REG_BACKOFF_MS = longArrayOf(ZERO_REG_RETRY_MS, 5 * 60_000L, 10 * 60_000L, 20 * 60_000L)
+    @Volatile private var zeroRegAttempts = 0          // rescues fired since an account was last registered
+    @Volatile private var lastRescueProbeMs = 0L       // the rescue's own refresh of a stale transport verdict
+    private const val RESCUE_PROBE_GAP_MS = 2 * 60_000L
+    private const val REREG_SETTLE_MS = 5_000L         // no proxy switch this soon after a re-register began
 
     private fun now() = System.currentTimeMillis()
     private fun stamp() = hms.format(Date())
@@ -1209,6 +1218,7 @@ object ConnectionWatchdog {
      *  does not run on an unchanged network. */
     fun onNetworkChanged(c: Context) {
         lastNetChangeMs = now()
+        zeroRegAttempts = 0   // SK-RESCUEPACE: a new network is a new reason to try
         NetProbe.forgetAddress()
         runCatching { cx.ring.application.JamiApplication.instance?.retryPushTokenIfMissing() }
         // Before the throttle below: a proxy avoided on the last network is eligible on this one.
@@ -1394,6 +1404,9 @@ object ConnectionWatchdog {
      *  recent wedge; ON (push / battery) only on battery and stable. Applies only on a change. */
     private fun applyProxyState(c: Context, accounts: AccountService) {
         val t = now()
+        // SK-RESCUEPACE: never switch the proxy in the seconds in which a re-register has every
+        // account switched off — the next tick does it.
+        if (lastRecoverMs != 0L && t - lastRecoverMs < REREG_SETTLE_MS) return
         // Restricted network (UDP blocked): the full DHT is UDP — turning the proxy off there
         // would kill the only working signaling path, so pin proxy ON until UDP egress is back.
         val restricted = UiPrefs.isRestrictedNet(c)
@@ -1917,6 +1930,35 @@ object ConnectionWatchdog {
      *  AVAILABLE only accelerates the deafness clock. Breadth (≥2 distinct non-offline
      *  recipients stuck, with inbound also quiet) counts as local evidence too. Every wedge
      *  recovery goes through a fingerprint ledger so unchanged evidence can never re-trigger. */
+    /** SK-RESCUEPACE: why re-registering every account cannot help right now, or null when it may.
+     *  A re-register switches every account off and on and drops every peer socket; with no way
+     *  out of the network it only does that. Reads what is already measured (the transport verdict,
+     *  the proxy guard's probes) and refreshes a verdict that is older than the network. */
+    private fun rescueBlockedBy(c: Context, accounts: AccountService, t: Long): String? {
+        val enabled = accounts.getAccounts().filter { it.isJami && it.isEnabled }
+        val onProxy = enabled.filter { it.isDhtProxyEnabled }
+        val v = NetProbe.lastVerdict()
+        val why = when {
+            v != null && v.transport == NetProbe.Transport.DEAD -> "no way out of this network (UDP and TCP blocked)"
+            onProxy.isNotEmpty() && onProxy.size == enabled.size &&
+                ProxyGuard.noneAnswers(onProxy.map { it.accountId }) -> "no DHT proxy answers"
+            v != null && v.transport == NetProbe.Transport.HOSTILE && onProxy.isEmpty() -> {
+                maybeDiagnoseTransport(c, accounts, "all unregistered, UDP blocked")   // pins the proxy on
+                "UDP blocked and no account on a proxy"
+            }
+            else -> null
+        } ?: return null
+        // The verdict may be older than the network it is applied to (the probe is throttled).
+        if (v != null && (v.atMs < lastNetChangeMs || t - v.atMs > 10 * 60_000L) && t - lastRescueProbeMs >= RESCUE_PROBE_GAP_MS) {
+            lastRescueProbeMs = t
+            val app = c.applicationContext
+            NetProbe.refreshAsync({ r -> handler.post(r) }) { nv ->
+                log(app, "transport probe (all unregistered): UDP=${if (nv.udp) "ok" else "BLOCKED"} TCP=${if (nv.tcp) "ok" else "BLOCKED"}")
+            }
+        }
+        return why
+    }
+
     private fun heuristicTick(c: Context, accounts: AccountService) {
         val t = now()
         // SK diagnostic: refresh presence-map.txt (rate-limited to 5 min inside, never throws).
@@ -1980,9 +2022,11 @@ object ConnectionWatchdog {
             // IMMEDIATE re-fire (the re-register needs time to land), but once the state has stood
             // for ZERO_REG_LIMIT_MS it is acted on regardless, throttled by its own clock so it can
             // never hot-loop.
-            val rescue = enabled > 0 && netUp && zeroFor >= ZERO_REG_LIMIT_MS &&
-                t - lastNetChangeMs > STARTUP_STALL_GRACE_MS &&
-                t - lastZeroRegRecoverMs >= ZERO_REG_RETRY_MS
+            val retryGap = ZERO_REG_BACKOFF_MS[zeroRegAttempts.coerceAtMost(ZERO_REG_BACKOFF_MS.size - 1)]
+            val rescueDue = enabled > 0 && netUp && zeroFor >= ZERO_REG_LIMIT_MS &&
+                t - lastNetChangeMs > STARTUP_STALL_GRACE_MS
+            val noWayOut = if (rescueDue) rescueBlockedBy(c, accounts, t) else null
+            val rescue = rescueDue && noWayOut == null && t - lastZeroRegRecoverMs >= retryGap
             // Only at a start, only for a state that has itself stood for the grace, and never while
             // a network change is still settling (a band switch leaves Wi-Fi for a second by design).
             if (enabled > 0 && netUp && sinceStart > STARTUP_STALL_GRACE_MS &&
@@ -2000,13 +2044,21 @@ object ConnectionWatchdog {
                     "every account ($enabled enabled) has been unregistered for ${zeroFor / 1000}s — the app is offline; forcing a re-register",
                     LogStormMonitor.recentLines())
                 lastZeroRegRecoverMs = t
+                zeroRegAttempts++
                 fullRecover(c, accounts)
             } else {
-                log(c, "base check — no registered accounts ($enabled enabled, ${sinceStart / 1000}s, all-off ${zeroFor / 1000}s)")
+                val why = when {
+                    !rescueDue -> ""
+                    noWayOut != null -> " · re-register skipped: $noWayOut — waiting for a network change"
+                    else -> " · re-register waits ${((retryGap - (t - lastZeroRegRecoverMs)) / 1000).coerceAtLeast(0)}s more" +
+                        " (attempt $zeroRegAttempts brought nothing up, pause ${retryGap / 60_000}m)"
+                }
+                log(c, "base check — no registered accounts ($enabled enabled, ${sinceStart / 1000}s, all-off ${zeroFor / 1000}s)$why")
             }
             return
         }
         zeroRegSinceMs = 0L
+        zeroRegAttempts = 0
 
         val positive = stuck.filter { it.presence == net.jami.model.Contact.PresenceStatus.CONNECTED }
         val nonOffline = stuck.filter { it.presence != net.jami.model.Contact.PresenceStatus.OFFLINE }
