@@ -203,7 +203,11 @@ r bash -c 'd=daemon/contrib/build-aarch64-linux-android; if [ -d "$d/pjproject" 
 
 # Rebuild pjproject if the stamp is older than ANY patched source. Naming only ioqueue_epoll.c here
 # is the same trap that shipped a stale libdhtnet in +163 — stun_sock.c alone would be skipped.
-r bash -c 'd=daemon/contrib/build-aarch64-linux-android; if [ ! -f "$d/.pjproject" ] || [ -n "$(find "$d/pjproject/pjlib/src/pj/ioqueue_epoll.c" "$d/pjproject/pjnath/src/pjnath/stun_sock.c" -newer "$d/.pjproject" 2>/dev/null | head -1)" ]; then
+# …and whenever an unpatched package was rebuilt above (SK_OTHERS, 2026-12-19): pjproject depends on
+# gnutls, so a rebuilt gnutls makes `make .dhtnet` reconfigure pjproject as a dependency — WITHOUT the
+# cross environment ("C compiler cannot create executables"). The 20261218-01 daemon (GnuTLS 3.8.14)
+# cost a build that way. Rebuilding it here, in the cross environment, leaves nothing for make to pull in.
+r bash -c 'd=daemon/contrib/build-aarch64-linux-android; if [ ! -f "$d/.pjproject" ] || [ -n "$SK_OTHERS" ] || [ -n "$(find "$d/pjproject/pjlib/src/pj/ioqueue_epoll.c" "$d/pjproject/pjnath/src/pjnath/stun_sock.c" -newer "$d/.pjproject" 2>/dev/null | head -1)" ]; then
   export ANDROID_NDK="$HOME/android-sdk/ndk/30.0.16248370" TARGET=aarch64-linux-android API=26
   export TOOLCHAIN="$ANDROID_NDK/toolchains/llvm/prebuilt/linux-x86_64"
   export CC="$TOOLCHAIN/bin/${TARGET}${API}-clang" CXX="$TOOLCHAIN/bin/${TARGET}${API}-clang++"
