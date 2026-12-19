@@ -50,6 +50,9 @@ import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.SearchView
 import androidx.core.app.ActivityOptionsCompat
 import androidx.core.view.*
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.DefaultItemAnimator
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -73,7 +76,6 @@ import cx.ring.services.SharedPreferencesServiceImpl.Companion.getConversationSy
 import cx.ring.services.SharedPreferencesServiceImpl.Companion.getAccountPreferences
 import cx.ring.services.SharedPreferencesServiceImpl.Companion.PREF_THREADED_VIEW
 import cx.ring.utils.*
-import cx.ring.utils.ContentUri.getShareItems
 import cx.ring.utils.TextUtils.setConversationTitle
 import cx.ring.views.AvatarDrawable
 import cx.ring.views.AvatarFactory
@@ -107,12 +109,14 @@ import cx.ring.client.HomeActivity
 import android.content.res.ColorStateList
 import android.graphics.drawable.GradientDrawable
 import androidx.core.widget.TextViewCompat
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Named
 
 @AndroidEntryPoint
 class ConversationFragment : BaseSupportFragment<ConversationPresenter, ConversationView>(),
     ConversationView, SearchView.OnQueryTextListener {
+    @Inject lateinit var shareIntentHandler: ShareIntentHandler
     private var locationServiceConnection: ServiceConnection? = null
     private var binding: FragConversationBinding? = null
     private var currentBottomView: View? = null
@@ -268,7 +272,6 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
         }
         checkSeen()
     }
-    private val animation = ValueAnimator()
     private var mPreferences: SharedPreferences? = null
     private var mCurrentPhoto: File? = null
     private var mCurrentFileAbsolutePath: String? = null
@@ -279,10 +282,6 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
     private val mSmallParticipantAvatars: MutableMap<String, AvatarDrawable> = HashMap()
     private var mapWidth = 0
     private var mapHeight = 0
-    private var marginPxBase = 0
-    /** Height of the delivery line while it shows (0 otherwise): room the list leaves for it. */
-    private var deliveryHintPx = 0
-    private val marginPxTotal: Int get() = marginPxBase + deliveryHintPx
     private var loading = true
     private var accountOffline = false
     private var animating = 0
@@ -321,12 +320,8 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
 
     private val pickMultipleMedia =
         registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(8)) { uris ->
-            val replyTo = attachmentReplyTarget
-            for (uri in uris) {
-                startFileSend(AndroidFileUtils.getCacheFile(requireContext(), uri)
-                    .observeOn(DeviceUtils.uiScheduler)
-                    .flatMapCompletable { file: File -> sendFile(file, replyTo) })
-            }
+            val path = ConversationPath.fromBundle(arguments) ?: return@registerForActivityResult
+            shareIntentHandler.sendUris(path, uris, attachmentReplyTarget)
         }
 
     fun getConversationAvatar(uri: String): AvatarDrawable? = mParticipantAvatars[uri]
@@ -440,7 +435,6 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
         // Wait for RecyclerView to lay out the destination, not just update its adapter.
         page.doOnPreDraw {
             if (binding?.root !== page || generation != threadScreenGeneration) return@doOnPreDraw
-            binding?.histList?.itemAnimator?.endAnimations()
             page.isVisible = true
             if (forward != null && ValueAnimator.areAnimatorsEnabled())
                 page.startAnimation(createThreadSlide(page, forward, enter = true))
@@ -529,11 +523,7 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
         val replyTo = outgoingReplyTarget()
         val canText = presenter.canSendText(replyTo)
         val canFile = presenter.canSendFile(replyTo)
-        val composerWasVisible = binding.cvMessageInput.isVisible
         binding.cvMessageInput.isVisible = currentBottomView == binding.cvMessageInput && (canText || canFile)
-        if (composerWasVisible != binding.cvMessageInput.isVisible) {
-            binding.histList.updatePadding(bottom = (currentBottomView?.takeIf { it.isVisible }?.height ?: 0) + marginPxTotal)
-        }
         if (!canFile) inlineAudioRecorder?.release()
         binding.msgInputTxt.isVisible = canText
         binding.msgInputTxt.isEnabled = canCompose && canText
@@ -689,6 +679,8 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
                 val manager = list.layoutManager as? LinearLayoutManager
                 val nearEnd = (manager?.findLastVisibleItemPosition() ?: 0) >=
                     adapter.itemCount - 3
+                val anchor = if (incoming.isNotEmpty() && adapter.threadRootId == root)
+                    adapter.captureMessageAnchor(list) else null
                 val counts = if (root == null) projection.timeline.mapNotNull { message ->
                     message.messageId?.let { it to projection.replyCount(it) }
                 }.toMap() else emptyMap()
@@ -710,6 +702,7 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
                     (nearEnd || incoming.any { !it.isIncoming })
                 ) {
                     scrollToEnd()
+                    adapter.animateNewMessages(list, incoming, anchor)
                     if (incoming.any { it.isIncoming })
                         announceIncomingMessageForAccessibility()
                 }
@@ -871,14 +864,8 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
         val res = resources
         mapWidth = res.getDimensionPixelSize(R.dimen.location_sharing_minmap_width)
         mapHeight = res.getDimensionPixelSize(R.dimen.location_sharing_minmap_height)
-        marginPxBase = res.getDimensionPixelSize(R.dimen.conversation_message_input_margin)
-
         return FragConversationBinding.inflate(inflater, container, false).apply {
             currentBottomView = cvMessageInput
-            animation.duration = 150
-            animation.addUpdateListener { valueAnimator: ValueAnimator ->
-                histList.updatePadding(bottom = valueAnimator.animatedValue as Int)
-            }
 
             ViewCompat.setWindowInsetsAnimationCallback(
                 mainContainer,
@@ -930,12 +917,11 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
                         displayErrorToast(Error.PERMISSION_DENIED)
                         return@setOnReceiveContentListener payload
                     }
+                    val path = ConversationPath.fromBundle(arguments)
+                        ?: return@setOnReceiveContentListener payload
                     val clip = uriContent.clip
-                    for (i in 0 until clip.itemCount) {
-                        val uri = clip.getItemAt(i).uri
-                        startFileSend(AndroidFileUtils.getCacheFile(requireContext(), uri)
-                            .flatMapCompletable { sendFile(it, replyTo) })
-                    }
+                    val uris = (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).uri }
+                    shareIntentHandler.sendUris(path, uris, replyTo)
                 }
                 // Delegates the processing for text and everything else to the platform.
                 remaining
@@ -965,20 +951,6 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
                     }
                 }
             })
-
-            cvMessageInput.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
-                if (oldBottom == 0 && oldTop == 0) {
-                    // set initial list padding
-                    histList.updatePadding(bottom = (currentBottomView?.takeIf { it.isVisible }?.height ?: 0) + marginPxTotal)
-                } else {
-                    if (animation.isStarted) animation.cancel()
-                    animation.setIntValues(
-                        histList.paddingBottom,
-                        (currentBottomView?.takeIf { it.isVisible }?.height ?: 0) + marginPxTotal
-                    )
-                    animation.start()
-                }
-            }
 
             replyCloseBtn.setOnClickListener { clearReply() }
             setupSelectionBar(this)
@@ -1025,10 +997,28 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
             val path = result.getString(AudioMessageRecorderFragment.RESULT_FILE_PATH) ?: return@setFragmentResultListener
             val file = File(path)
             if (file.exists() && file.length() > 0L) {
-                val replyTo = audioReplyTarget
-                startFileSend(Single.just(file).flatMapCompletable { f ->
-                    sendFile(f, replyTo)
-                })
+                val convPath = ConversationPath.fromBundle(arguments) ?: return@setFragmentResultListener
+                shareIntentHandler.sendTempFile(convPath, file, audioReplyTarget)
+            }
+        }
+        ConversationPath.fromBundle(arguments)?.let { convPath ->
+            viewLifecycleOwner.lifecycleScope.launch {
+                viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    launch {
+                        shareIntentHandler.activeSendsFlow.collect { active ->
+                            setLoading((active[convPath] ?: 0) > 0)
+                        }
+                    }
+                    launch {
+                        shareIntentHandler.pendingErrorsFlow.collect { errors ->
+                            errors.filter { it.matches(convPath) }.forEach { pending ->
+                                if (shareIntentHandler.consumeError(pending.id)) {
+                                    displayErrorToast(pending.error)
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
         binding?.apply {
@@ -1042,7 +1032,10 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
                 // The amount of items to have below the current scroll position to display
                 // the scroll to latest button.
                 val visibleLatestThreshold = 8
-                override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {}
+                override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+                    if (newState == RecyclerView.SCROLL_STATE_DRAGGING)
+                        visibleAdapter?.cancelMessageMotion()
+                }
                 override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                     if (dy != 0) {
                         stuckToEnd = !recyclerView.canScrollVertically(1)
@@ -1068,7 +1061,7 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
             })
             histList.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> followGrowingEnd() }
 
-            (histList.itemAnimator as? DefaultItemAnimator)?.supportsChangeAnimations = false
+            histList.itemAnimator = null
             histList.adapter = visibleAdapter
             searchList.adapter = mSearchAdapter
 
@@ -1185,7 +1178,6 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
         threads = null
         changedThreadMessages.clear()
         newThreadMessages.clear()
-        animation.removeAllUpdateListeners()
         binding?.histList?.adapter = null
         mCompositeDisposable.clear()
         inlineAudioRecorder?.release()
@@ -1338,6 +1330,8 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
     }
 
     override fun startShareLocation(accountId: String, conversationId: String) {
+        if (childFragmentManager.isStateSaved) return
+        arguments?.remove(EXTRA_SHOW_MAP)
         showMap(accountId, conversationId, true)
     }
 
@@ -1395,10 +1389,8 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
                 override fun onSimpleTap() = sendAudioMessage()
 
                 override fun onSend(file: File) {
-                    val replyTo = audioReplyTarget
-                    startFileSend(Single.just(file).flatMapCompletable { f ->
-                        sendFile(f, replyTo)
-                    })
+                    val convPath = ConversationPath.fromBundle(arguments) ?: return
+                    shareIntentHandler.sendTempFile(convPath, file, audioReplyTarget)
                 }
 
                 override fun onReview(file: File, amplitudes: FloatArray, continueRecording: Boolean) {
@@ -1485,38 +1477,19 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
         pickMultipleMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
     }
 
-    private fun sendFile(file: File, replyTo: String?): Completable = Completable.fromAction {
-        presenter.sendFile(file, replyTo)
-    }
-
-    private fun startFileSend(op: Completable): Disposable {
-        setLoading(true)
-        return op.observeOn(DeviceUtils.uiScheduler)
-            .doFinally { setLoading(false) }
-            .subscribe({}) { e ->
-                Log.e(TAG, "startFileSend: unable to create cache file", e)
-                displayErrorToast(Error.INVALID_FILE)
-            }
-    }
-
     override fun onActivityResult(requestCode: Int, resultCode: Int, resultData: Intent?) {
         Log.w(TAG, "onActivityResult: $requestCode $resultCode $resultData")
         val replyTo = attachmentReplyTarget
         if (requestCode == REQUEST_CODE_FILE_PICKER) {
             if (resultCode == Activity.RESULT_OK && resultData != null) {
+                val convPath = ConversationPath.fromBundle(arguments) ?: return
                 val clipData = resultData.clipData
                 if (clipData != null) { // checking multiple selection or not
-                    for (i in 0 until clipData.itemCount) {
-                        val uri = clipData.getItemAt(i).uri
-                        startFileSend(AndroidFileUtils.getCacheFile(requireContext(), uri)
-                            .observeOn(DeviceUtils.uiScheduler)
-                            .flatMapCompletable { file: File -> sendFile(file, replyTo) })
-                    }
+                    val uris = (0 until clipData.itemCount).mapNotNull { clipData.getItemAt(it).uri }
+                    shareIntentHandler.sendUris(convPath, uris, replyTo)
                 } else {
                     resultData.data?.let { uri ->
-                        startFileSend(AndroidFileUtils.getCacheFile(requireContext(), uri)
-                            .observeOn(DeviceUtils.uiScheduler)
-                            .flatMapCompletable { file: File -> sendFile(file, replyTo) })
+                        shareIntentHandler.sendUris(convPath, listOf(uri), replyTo)
                     }
                 }
             }
@@ -1525,21 +1498,16 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
                 mCurrentPhoto = null
                 return
             }
+            val convPath = ConversationPath.fromBundle(arguments) ?: return
             val currentPhoto = mCurrentPhoto
-            var file: Single<File>? = null
-            if (currentPhoto == null || !currentPhoto.exists() || currentPhoto.length() == 0L) {
-                resultData?.data?.let { uri ->
-                    file = AndroidFileUtils.getCacheFile(requireContext(), uri)
-                }
-            } else {
-                file = Single.just(currentPhoto)
-            }
             mCurrentPhoto = null
-            val sendingFile = file
-            if (sendingFile != null)
-                startFileSend(sendingFile.flatMapCompletable { f -> sendFile(f, replyTo) })
-            else
+            if (currentPhoto != null && currentPhoto.exists() && currentPhoto.length() > 0L) {
+                shareIntentHandler.sendTempFile(convPath, currentPhoto, replyTo)
+            } else if (resultData?.data != null) {
+                shareIntentHandler.sendUris(convPath, listOf(resultData.data!!), replyTo)
+            } else {
                 Flash.show(activity, getString(R.string.find_picture_error), Toast.LENGTH_SHORT)
+            }
         } else if (requestCode == REQUEST_CODE_SAVE_FILE) {
             val uri = resultData?.data
             if (resultCode == Activity.RESULT_OK && uri != null) {
@@ -1589,7 +1557,12 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
     }
 
     override fun addElement(element: Interaction) {
-        val appended = mAdapter?.add(element) == true
+        val adapter = mAdapter
+        val list = binding?.histList
+        val anchor = if (!threadState.enabled && adapter != null && list != null &&
+            element.type != Interaction.InteractionType.INVALID
+        ) adapter.captureMessageAnchor(list) else null
+        val appended = adapter?.add(element) == true
         if (!historyRequestInFlight) historyExhausted = false
         loading = false
         if (threadState.enabled) {
@@ -1599,8 +1572,9 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
             scheduleThreadRender(element.messageId)
             return
         }
-        if (appended && element.type != Interaction.InteractionType.INVALID) {
+        if (adapter != null && appended && element.type != Interaction.InteractionType.INVALID) {
             scrollToEnd()
+            if (list != null) adapter.animateNewMessages(list, listOf(element), anchor)
             if (element.isIncoming && !element.body.isNullOrEmpty()) {
                 announceIncomingMessageForAccessibility()
             }
@@ -1632,14 +1606,13 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
         if (text != null) line.text = text
         val show = text != null
         if (line.isVisible == show) return
-        // The line stands between the list and the input pill, so the list keeps that much more
-        // room below its last message; a list that showed its end still shows it afterwards.
+        // The line stands between the list and the input pill, in the group the list ends above
+        // (upstream 20261218-01), so the list shrinks by itself; a list that showed its end still
+        // shows it afterwards.
         val atEnd = !b.histList.canScrollVertically(1)
         line.isVisible = show
         line.post {
-            val bb = binding ?: return@post
-            deliveryHintPx = if (bb.deliveryHint.isVisible) bb.deliveryHint.height else 0
-            bb.histList.updatePadding(bottom = (currentBottomView?.takeIf { it.isVisible }?.height ?: 0) + marginPxTotal)
+            if (binding == null) return@post
             if (atEnd && !threadState.enabled) scrollToEnd()
         }
     }
@@ -1695,6 +1668,9 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
         applyThreadPreference()
         binding?.root?.viewTreeObserver?.addOnWindowFocusChangeListener(seenFocusListener)
         presenter.resume(mIsBubble)
+        if (arguments?.getBoolean(EXTRA_SHOW_MAP, false) == true) {
+            presenter.shareLocation()
+        }
         mAdapter?.setTypingAnimationsActive(true)
         threadAdapter?.setTypingAnimationsActive(true)
     }
@@ -2119,11 +2095,6 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
             trustRequestPrompt.visibility = View.GONE
             trustRequestMessage.visibility = View.GONE
             currentBottomView = cvMessageInput
-            cvMessageInput.doOnNextLayout {
-                cvMessageInput.height.takeIf { cvMessageInput.isVisible && it > 0 }?.let {
-                    histList.updatePadding(bottom = it + marginPxTotal)
-                }
-            }
         }
         updateThreadHeader()
         updatePaddings()
@@ -2195,13 +2166,7 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
             btnSwitch.setOnClickListener { presenter.switchConversation() }
             endedConversationPrompt.visibility = View.VISIBLE
         }
-        val endedView = binding?.endedConversationPrompt ?: return
-        currentBottomView = endedView
-        endedView.doOnNextLayout {
-            endedView.height.takeIf { it > 0 }?.let {
-                binding?.histList?.updatePadding(bottom = it + marginPxTotal)
-            }
-        }
+        currentBottomView = binding?.endedConversationPrompt
         updatePaddings()
     }
 
@@ -2226,32 +2191,20 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
         }
     }
 
-    fun handleShareIntent(intent: Intent) {
-        Log.w(TAG, "handleShareIntent $intent")
-        val action = intent.action
-        if (Intent.ACTION_SEND == action || Intent.ACTION_SEND_MULTIPLE == action) {
-            // Files are sent one after another, so a forwarded series of pictures arrives in the
-            // order it was shared; delayError still sends the rest when one of them fails.
-            val fileSends = ArrayList<Completable>()
-            val replyTo = outgoingReplyTarget()
-            intent.getShareItems(requireContext()).forEach { shareItem ->
-                if (shareItem.type == "text/plain" && shareItem.text != null) {
-                    binding!!.msgInputTxt.setText(shareItem.text)
-                } else if (shareItem.data != null){
-                    fileSends.add(AndroidFileUtils.getCacheFile(requireContext(), shareItem.data)
-                        .flatMapCompletable { file -> sendFile(file, replyTo) })
-                }
-            }
-            if (fileSends.isNotEmpty()) startFileSend(Completable.concatDelayError(fileSends))
-        } else if (Intent.ACTION_VIEW == action) {
-            val path = ConversationPath.fromIntent(intent)
-            if (path != null && intent.getBooleanExtra(EXTRA_SHOW_MAP, false)) {
-                shareLocation()
-            }
+    fun requestShowMap() {
+        arguments?.putBoolean(EXTRA_SHOW_MAP, true)
+        if (isAdded && view != null && !childFragmentManager.isStateSaved &&
+            lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        ) {
+            presenter.shareLocation()
         }
-        // After consuming the intent, replace it to prevent it from being handled again
-        intent.action = Intent.ACTION_VIEW
-        activity?.intent = intent
+    }
+
+    fun handleShareIntent(intent: Intent) {
+        val path = ConversationPath.fromBundle(arguments) ?: ConversationPath.fromIntent(intent) ?: return
+        val result = shareIntentHandler.handleIntent(path, intent, outgoingReplyTarget(), threadState.draftKey)
+        if (result.hasText) restoreComposerDraft()
+        if (result.showMap) requestShowMap()
     }
 
     /**
