@@ -256,10 +256,7 @@ class DRingService : Service() {
             cx.ring.utils.ConnectionWatchdog.onErrorStorm(this, mAccountService, lines)
         }
         cx.ring.utils.LogStormMonitor.start()
-        JamiApplication.instance!!.apply {
-            bindDaemon()
-            bootstrapDaemon()
-        }
+        JamiApplication.from(this)?.bindDaemon()
     }
 
     override fun onDestroy() {
