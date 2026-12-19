@@ -79,6 +79,38 @@ class AccountService(
      *  account disabled ON DISK (2026-07-23: an install kill during a recovery burst left two
      *  accounts disabled); a marker surviving into the next process marks the account for healing. */
     @Volatile var reregisterMarker: ((accountId: String, inFlight: Boolean) -> Unit)? = null
+
+    // SK-ENABLEKEEP (2026-12-18). sendRegister(id, false) persists ACCOUNT_ENABLE=false for the
+    // 1.5 s of a re-register. Whoever reads the account's details in that window and writes the
+    // whole map back (the proxy switch does) wrote the disable back with it: the daemon's
+    // AccountDetailsChanged then told the app the account was off, and the re-enable half
+    // (sendRegister(id, true)) sends no signal at all — four accounts running in the daemon and
+    // drawn as switched off for hours (白い熊's flight, 2026-12-18). So: the accounts inside a
+    // re-register are known here, a details write made meanwhile keeps them on, and the end of
+    // the re-register puts the model right.
+    private val reregInFlight: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    private fun markRereg(id: String, inFlight: Boolean) {
+        if (inFlight) reregInFlight.add(id)
+        else {
+            reregInFlight.remove(id)
+            mAccountList.firstOrNull { it.accountId == id }?.let {
+                if (!it.isEnabled) {
+                    it.isEnabled = true
+                    observableAccounts.onNext(it)
+                }
+            }
+        }
+        reregisterMarker?.invoke(id, inFlight)
+    }
+
+    /** The daemon's details of an account, to be changed and written back. Never carries the
+     *  temporary disable of a re-register in progress (SK-ENABLEKEEP). */
+    private fun detailsForWrite(accountId: String): StringMap {
+        val details = JamiService.getAccountDetails(accountId)
+        if (accountId in reregInFlight) details[ConfigKey.ACCOUNT_ENABLE.key] = "true"
+        return details
+    }
     /**
      * @return the current Account from the local cache
      */
@@ -1036,7 +1068,7 @@ class AccountService(
                 }
                 val id = a.accountId
                 Log.w(TAG, "reconnectStaleAccounts: re-registering $id (state=$state, force=$force)")
-                reregisterMarker?.invoke(id, true)   // sendRegister(false) persists the disable — mark first
+                markRereg(id, true)   // sendRegister(false) persists the disable — mark first
                 JamiService.sendRegister(id, false)
                 scheduler.scheduleDirect({
                     // Re-registering replays the swarm history; mute the stale "new message"
@@ -1044,7 +1076,7 @@ class AccountService(
                     NotificationService.suppressNewMessageNotificationsUntil =
                         System.currentTimeMillis() + 15_000L
                     JamiService.sendRegister(id, true)
-                    reregisterMarker?.invoke(id, false)
+                    markRereg(id, false)
                 }, 1500, TimeUnit.MILLISECONDS)
             }
         }
@@ -1307,7 +1339,7 @@ class AccountService(
         if (acc.isDhtProxyEnabled == enabled) return
         Log.d(TAG, (if (enabled) "Sync: re-enabling" else "Sync: disabling") + " proxy for $accountId")
         acc.isDhtProxyEnabled = enabled
-        val details = JamiService.getAccountDetails(accountId)
+        val details = detailsForWrite(accountId)
         details[ConfigKey.PROXY_ENABLED.key] = if (enabled) "true" else "false"
         JamiService.setAccountDetails(accountId, details)
     }
@@ -1448,13 +1480,13 @@ class AccountService(
         } else {
             // Enabled but possibly stuck: unregister -> re-register nudge.
             Log.w(TAG, "forceReconnect: re-registering $id (state=${a.registrationState})")
-            reregisterMarker?.invoke(id, true)   // sendRegister(false) persists the disable — mark first
+            markRereg(id, true)   // sendRegister(false) persists the disable — mark first
             JamiService.sendRegister(id, false)
             scheduler.scheduleDirect({
                 NotificationService.suppressNewMessageNotificationsUntil =
                     System.currentTimeMillis() + 15_000L
                 JamiService.sendRegister(id, true)
-                reregisterMarker?.invoke(id, false)
+                markRereg(id, false)
             }, 1500, TimeUnit.MILLISECONDS)
         }
     }
@@ -1495,7 +1527,7 @@ class AccountService(
             if (ids.isEmpty()) { onDone?.invoke(); return@execute }
             Log.w(TAG, "toggleAccountsRegistration: ${ids.size} account(s) down for ${offMs}ms")
             for (id in ids) {
-                reregisterMarker?.invoke(id, true)   // mark BEFORE: sendRegister(false) persists
+                markRereg(id, true)   // mark BEFORE: sendRegister(false) persists
                 JamiService.sendRegister(id, false)
             }
             scheduler.scheduleDirect({
@@ -1503,7 +1535,7 @@ class AccountService(
                     System.currentTimeMillis() + 15_000L
                 for (id in ids) {
                     JamiService.sendRegister(id, true)
-                    reregisterMarker?.invoke(id, false)
+                    markRereg(id, false)
                 }
                 Log.w(TAG, "toggleAccountsRegistration: ${ids.size} account(s) back up")
                 onDone?.let { cb -> scheduler.scheduleDirect(cb, 1500, TimeUnit.MILLISECONDS) }
@@ -1604,7 +1636,7 @@ class AccountService(
         val account = getAccount(accountId)
         mExecutor.execute {
             Log.i(TAG, "renameDevice() thread running… $newName")
-            val details = JamiService.getAccountDetails(accountId)
+            val details = detailsForWrite(accountId)
             details[ConfigKey.ACCOUNT_DEVICE_NAME.key] = newName
             JamiService.setAccountDetails(accountId, details)
             account?.setDetail(ConfigKey.ACCOUNT_DEVICE_NAME, newName)
@@ -1986,6 +2018,13 @@ class AccountService(
             account.setVolatileDetails(JamiService.getVolatileAccountDetails(account.accountId).toNative())
         } else {
             account.setRegistrationState(state, code)
+            // SK-ENABLEKEEP: the daemon registers an enabled account only. A model that says
+            // "off" for an account the daemon reports registered is stale — read it again.
+            if (state == AccountConfig.RegistrationState.REGISTERED && !account.isEnabled) {
+                Log.w(TAG, "registrationStateChanged: $accountId registered but held as disabled — reloading details")
+                account.setDetails(JamiService.getAccountDetails(account.accountId).toNative())
+                observableAccounts.onNext(account)
+            }
         }
         if (oldState != state) {
             observableAccounts.onNext(account)
@@ -2969,7 +3008,7 @@ class AccountService(
                 if (acc.isJami && acc.isDhtProxyEnabled != enabled) {
                     Log.d(TAG, (if (enabled) "Enabling" else "Disabling") + " proxy for account " + acc.accountId)
                     acc.isDhtProxyEnabled = enabled
-                    val details = JamiService.getAccountDetails(acc.accountId)
+                    val details = detailsForWrite(acc.accountId)
                     details[ConfigKey.PROXY_ENABLED.key] = if (enabled) "true" else "false"
                     JamiService.setAccountDetails(acc.accountId, details)
                 }
