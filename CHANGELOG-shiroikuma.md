@@ -7,6 +7,60 @@ listed is built on top of stock.
 
 ---
 
+## 20261218-01+2026-12-18.21-47.g5692c02c+000 — 2026-12-19
+
+### 白い熊 GNU Jami
+
+- The fork is rebased onto upstream's `5692c02c7` (20261218-01), with the daemon at `9096f4f3f`.
+- **Two of our daemon fixes are now upstream's, and our copies are gone.** The ringback tone that
+  outlived a hang-up (`SK-RINGBACK`, Gerrit 37670) is fixed in the daemon itself, and the listen
+  request that owned itself and was never freed (`SK-REQCYCLE`, OpenDHT pull request 931) is fixed
+  in OpenDHT 4.5.0-rc.5. `patches/jami-ringback-owner.patch` and
+  `patches/opendht-listen-request-cycle.patch` are removed. The `SK-TONE` lines of the connections
+  trace (tone starts and stops) were part of our ringback patch and went with it.
+- The line under a message that says where its delivery stands (“may be asleep”, “offline”, …)
+  sits in upstream's new composer group: the list ends above that group, so it makes room for
+  the line by itself and the padding the fork kept for it is gone.
+- A series of files shared into a conversation is still sent one after another, in the order it
+  was shared — now by upstream's share handler, which does the same; our own queue is removed.
+- Build: when a daemon bump rebuilds a library that pjproject depends on (GnuTLS this time),
+  pjproject is rebuilt in the NDK cross environment as well. Left to `make`, it was configured
+  for the build host and the build stopped at the contrib check.
+- The GnuTLS step that switched off brotli and zstd does nothing any more: upstream's rules pass
+  both flags themselves.
+
+### Upstream GNU Jami af0378c58..5692c02c7
+
+- **Sharing into Jami** (`5dfc771e7`): something shared into the app is no longer lost when the
+  screen is recreated in that moment. Shares go through one handler that outlives the screen,
+  read access to the shared content is checked, a text that comes with files is kept, a reply
+  target that was open stays, and a file to a conversation that is not a swarm is refused.
+- **Conversation** (`1fd508db5`): a sent message pushes the visible history up in one movement
+  instead of appearing over a blank strip; the list ends above the input field instead of
+  running under it.
+- **Home** (`067ff4358`): a Jami link, a call or a search handed to the app fills the search
+  field (it was written to a field that no longer exists).
+- **System backup** (`af9873b76`, `eb49a42f3`, `5692c02c7`): Android 16 and later use the data
+  extraction rules only; the check that keeps the daemon from starting during a backup is shared
+  by every start path; a restore from a transport Android 17 marks as unsupported is refused
+  before anything is staged.
+- Version 20261218-01 (509) (`a4af08257`).
+- **Daemon `8ce4ec2af..9096f4f3f`** (`07b9d4e91`):
+  - The ringback tone no longer plays on after a hang-up (`2573ba315`, our Gerrit 37670).
+  - OpenDHT 4.5.0-rc.5 (`1dd120ea4`): the proxy client's listen requests are freed (our pull
+    request 931); the proxy gains a Huawei (HMS) push type.
+  - GnuTLS 3.8.14, built against a separate libtasn1 4.21.0 (`0d3fdf371`); LibreSSL 4.3.5
+    (`b2e62ec01`).
+  - A conversation that is still syncing reports when it was created (`ed50bd35d`).
+  - Video calls, transport-wide congestion control: feedback is shared across bundled sessions,
+    delay figures and unreported history are kept across reports, the negotiated extension
+    address is preserved (`9096f4f3f`, `10762232c`, `bca66ffd9`, `dbb6c8b5b`, `c13ab246b`).
+  - SIP: payloads are restricted in local mux offers (`e9513cb34`); a registrar given as a bare
+    IPv6 address resolves (`852ce1181`).
+  - Formatting only (`c79809eaf`, `cf4f0bd75`).
+
+---
+
 ## 20261208-01+2026-12-16.15-52.gaf0378c5+001 — 2026-12-19
 
 ### 白い熊 GNU Jami
