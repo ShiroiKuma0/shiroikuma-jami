@@ -123,6 +123,19 @@ object ProxyGuard {
         else View(it.proxy, it.result, it.resultAtMs, it.lastSwitch, it.lastSwitchAtMs)
     }
 
+    /** True when every one of these accounts has a probe of its proxy from the last ten minutes
+     *  and none of them was answered. Read by the watchdog's all-unregistered rescue, which must
+     *  not switch every account off and on while there is no proxy to register with. */
+    fun noneAnswers(accountIds: Collection<String>): Boolean {
+        if (accountIds.isEmpty()) return false
+        val t = now()
+        return accountIds.all { id ->
+            val s = states[id] ?: return@all false
+            t - s.resultAtMs < 10 * 60_000L &&
+                s.result.kind != Kind.OK && s.result.kind != Kind.REGISTERED && s.result.kind != Kind.NONE
+        }
+    }
+
     // ---- the tick -------------------------------------------------------------------------------
 
     /** Called from the watchdog's tick (about once a minute). Cheap unless an account is offline. */
