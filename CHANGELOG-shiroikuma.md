@@ -7,6 +7,30 @@ listed is built on top of stock.
 
 ---
 
+## Unreleased
+
+### 白い熊 GNU Jami
+
+- The fork is rebased onto upstream's `c308f9807` (tip of 2026-12-21, upstream version 20261218-01); the daemon stays at `9096f4f3f`.
+- Upstream's feed post cards, inline comments and invitation lists are kept, with our black-yellow look on top of them; the file icon of a feed post keeps upstream's tint, a chat file keeps its authored yellow icon.
+- The eleven new feed strings (write a post, comments, reply, react, photo and video, comment count) are translated into Japanese and Czech.
+- The Armenian line for the conversation-creation error comes from upstream; the brand lines stay ours.
+- The fork's README keeps its own text; upstream's new “Feed resubscription” section is not copied into it.
+
+### Upstream GNU Jami 5692c02c7..c308f9807
+
+- conversation: handle null contact (`c308f9807`)
+- feed: align post and comment attachments (`881f8d7a2`)
+- feed: show post cards with inline comments (`b8a01d16d`)
+- feed: hide membership notices from the timeline (`ae1743bd3`)
+- feed: preserve invitations after leaving (`ad6af156b`)
+- home: refresh invitation and feed lists (`5cf8f3982`)
+- home: smooth pending-list transitions (`aeec7da14`)
+- call: align English progress labels (`49f00c146`)
+- i18n: automatic bump (`b18f9a591`)
+
+---
+
 ## 20261218-01+2026-12-18.21-47.g5692c02c+000 — 2026-12-19
 
 ### 白い熊 GNU Jami
