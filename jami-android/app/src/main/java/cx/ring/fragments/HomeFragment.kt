@@ -33,10 +33,10 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityManager
-import android.view.animation.DecelerateInterpolator
 import android.view.inputmethod.InputMethodManager
 import android.widget.ImageView
 import android.widget.TextView
+import android.widget.LinearLayout
 import android.widget.Toast
 import cx.ring.utils.Flash
 import androidx.activity.OnBackPressedCallback
@@ -50,19 +50,23 @@ import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.core.widget.addTextChangedListener
+import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.recyclerview.widget.RecyclerView
 import androidx.transition.AutoTransition
 import androidx.transition.ChangeBounds
 import androidx.transition.Fade
-import androidx.transition.Slide
 import androidx.transition.TransitionManager
+import androidx.transition.TransitionSet
+import com.google.android.material.R as MaterialR
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.appbar.AppBarLayout.Behavior.DragCallback
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.motion.MotionUtils
 import cx.ring.R
 import cx.ring.account.AccountWizardActivity
+import cx.ring.adapters.PendingRequestAdapter
 import cx.ring.adapters.SmartListAdapter
 import cx.ring.client.AccountAdapter
 import cx.ring.client.HomeActivity
@@ -99,6 +103,68 @@ import net.jami.model.Uri
 import net.jami.services.NotificationService
 import cx.ring.utils.showThemed
 
+internal fun beginPendingViewTransition(binding: FragHomeBinding, expanding: Boolean) {
+    val root = binding.root
+    TransitionManager.endTransitions(root)
+    TransitionManager.endTransitions(binding.appBar)
+    val context = root.context
+    val resize = ChangeBounds().apply {
+        duration = MotionUtils.resolveThemeDuration(
+            context,
+            if (expanding) MaterialR.attr.motionDurationMedium1 else MaterialR.attr.motionDurationShort3,
+            if (expanding) 250 else 150
+        ).toLong()
+    }
+    val appear = Fade(Fade.IN).apply {
+        duration = MotionUtils.resolveThemeDuration(
+            context,
+            if (expanding) MaterialR.attr.motionDurationShort3 else MaterialR.attr.motionDurationShort2,
+            if (expanding) 150 else 100
+        ).toLong()
+    }
+    val transition = TransitionSet().apply {
+        ordering = TransitionSet.ORDERING_SEQUENTIAL
+        interpolator = MotionUtils.resolveThemeInterpolator(
+            context, MaterialR.attr.motionEasingStandardInterpolator, FastOutSlowInInterpolator()
+        )
+        // Hide outgoing content before its space is reclaimed by the filters and list.
+        addTransition(Fade(Fade.OUT).apply {
+            duration = MotionUtils.resolveThemeDuration(context, MaterialR.attr.motionDurationShort1, 50).toLong()
+        })
+        if (expanding) {
+            // Reveal the rows during the expansion's tail instead of pausing on an empty card.
+            appear.startDelay = (resize.duration - appear.duration).coerceAtLeast(0L)
+            addTransition(TransitionSet().apply {
+                ordering = TransitionSet.ORDERING_TOGETHER
+                addTransition(resize)
+                addTransition(appear)
+            })
+        } else {
+            addTransition(resize)
+            addTransition(appear)
+        }
+        // Keep the shared scene root without capturing conversation rows or search contents.
+        listOf(
+            binding.appBar,
+            binding.appBarContainer,
+            binding.searchBar,
+            binding.conversationFilterBar.root,
+            binding.conversationFilterBar.conversationFilters,
+            binding.conversationFilterBar.filterAll,
+            binding.conversationFilterBar.filterContacts,
+            binding.conversationFilterBar.filterGroups,
+            binding.conversationFilterBar.filterFeeds,
+            binding.donationCard.donationCard,
+            binding.invitationCard.invitationGroup,
+            binding.invitationCard.invitationSummary,
+            binding.invitationCard.pendingListGroup,
+            binding.fragmentContainer,
+            binding.newSwarmFab
+        ).forEach { addTarget(it) }
+    }
+    TransitionManager.beginDelayedTransition(root, transition)
+}
+
 @AndroidEntryPoint
 class HomeFragment : BaseSupportFragment<HomePresenter, HomeView>(), HomeView {
 
@@ -114,7 +180,7 @@ class HomeFragment : BaseSupportFragment<HomePresenter, HomeView>(), HomeView {
     private var pendingIntentDisposable: Disposable? = null
     private var pendingSearchQuery: String? = null
     private var searchAdapter: SmartListAdapter? = null
-    private var pendingAdapter: SmartListAdapter? = null
+    private var pendingAdapter: PendingRequestAdapter? = null
     private var pendingRequests = emptyList<Conversation>()
     private var pendingFeeds = false
     private val conversationFilter = BehaviorSubject.createDefault<ConversationFilter>(ConversationFilter.All)
@@ -384,11 +450,13 @@ class HomeFragment : BaseSupportFragment<HomePresenter, HomeView>(), HomeView {
 
         // Update padding of the list depending on the AppBarLayout height
         appBar.addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ ->
-            mSmartListFragment?.getRecyclerView()?.setPadding(
+            if (fragmentContainer.isVisible) {
+                mSmartListFragment?.getRecyclerView()?.setPadding(
                     0,
                     appBar.height - DeviceUtils.getStatusBarHeight(requireContext()),
                     0, 0
-            )
+                )
+            }
         }
 
         // Make the appBarLayout not going under the status bar.
@@ -466,7 +534,7 @@ class HomeFragment : BaseSupportFragment<HomePresenter, HomeView>(), HomeView {
         }
 
         // Setup invitation card adapter.
-        invitationCard.pendingList.adapter = SmartListAdapter(null,
+        invitationCard.pendingList.adapter = PendingRequestAdapter(mConversationFacade,
                 object : SmartListViewHolder.SmartListListeners {
                     override fun onItemClick(item: Conversation) {
                         (requireActivity() as HomeActivity).startConversation(item.accountId, item.uri)
@@ -476,11 +544,11 @@ class HomeFragment : BaseSupportFragment<HomePresenter, HomeView>(), HomeView {
                         displayConversationRequestDialog(item)
                     }
                 },
-                mConversationFacade,
                 mDisposable
         ).apply { pendingAdapter = this }
 
-        invitationCard.invitationGroup.setOnClickListener {
+        invitationCard.invitationGroup.clipToOutline = true
+        invitationCard.invitationSummary.setOnClickListener {
             expandPendingView()
         }
 
@@ -574,27 +642,22 @@ class HomeFragment : BaseSupportFragment<HomePresenter, HomeView>(), HomeView {
         } else if (conversationFilter.value == ConversationFilter.Feeds || conversationFilter.value is ConversationFilter.ContactList) {
             binding.conversationFilterBar.conversationFilters.check(R.id.filter_all)
         }
-        pendingAdapter?.update(pendingRequests)
+        pendingAdapter?.submitList(pendingRequests.toList())
         binding.invitationCard.pendingToolbar.setTitle(pendingTitle(pendingFeeds))
 
-        // Transitions to animate the changes
-        // Make the search bar slide down
-        TransitionManager.beginDelayedTransition(binding.searchBar, Slide())
-        // Make the invitation card expand.
-        TransitionManager.beginDelayedTransition(
-            binding.invitationCard.invitationGroup,
-            ChangeBounds().setInterpolator(DecelerateInterpolator())
-        )
+        beginPendingViewTransition(binding, expanding = true)
 
         // Make the invitation card take all the height.
         binding.appBar.updateLayoutParams {
             height = ViewGroup.LayoutParams.MATCH_PARENT
         }
 
-        // Adapt the margins of the invitation card.
-        requireContext().resources.getDimensionPixelSize(R.dimen.bottom_sheet_radius).let {
-            (binding.invitationCard.invitationGroup.layoutParams as ViewGroup.MarginLayoutParams)
-                .setMargins(it, it, it, 2*it)
+        // Leave room for the category chips above the expanded list.
+        binding.invitationCard.invitationGroup.updateLayoutParams<LinearLayout.LayoutParams> {
+            height = 0
+            weight = 1f
+            val margin = resources.getDimensionPixelSize(R.dimen.padding_large)
+            setMargins(margin, resources.getDimensionPixelSize(R.dimen.padding_small), margin, margin)
         }
 
         // Enable invitation pending list scroll (remove side effect with appbar behavior).
@@ -626,22 +689,7 @@ class HomeFragment : BaseSupportFragment<HomePresenter, HomeView>(), HomeView {
     fun collapsePendingView() {
         val binding = mBinding ?: return
 
-        // Animate back to search
-        // Make the search bar slide up
-        TransitionManager.beginDelayedTransition(
-            binding.searchBar,
-            Slide().setInterpolator(DecelerateInterpolator())
-        )
-        // Make the invitation card collapse.
-        TransitionManager.beginDelayedTransition(
-            binding.appBar,
-            ChangeBounds().setInterpolator(DecelerateInterpolator())
-        )
-        // Make the invitation card text fade in.
-        TransitionManager.beginDelayedTransition(
-            binding.invitationCard.invitationSummary,
-            Fade()
-        )
+        beginPendingViewTransition(binding, expanding = false)
 
         binding.appBar.updatePadding(bottom = 0)
 
@@ -650,10 +698,11 @@ class HomeFragment : BaseSupportFragment<HomePresenter, HomeView>(), HomeView {
             height = ViewGroup.LayoutParams.WRAP_CONTENT
         }
 
-        // Adapt the margins of the invitation card.
-        requireContext().resources.getDimensionPixelSize(R.dimen.bottom_sheet_radius).let {
-            (binding.invitationCard.invitationGroup.layoutParams as ViewGroup.MarginLayoutParams)
-                .setMargins(it, 0, it, 0)
+        binding.invitationCard.invitationGroup.updateLayoutParams<LinearLayout.LayoutParams> {
+            height = ViewGroup.LayoutParams.WRAP_CONTENT
+            weight = 0f
+            val margin = resources.getDimensionPixelSize(R.dimen.padding_large)
+            setMargins(margin, 0, margin, 0)
         }
 
         disableAppBarScroll()
@@ -751,6 +800,7 @@ class HomeFragment : BaseSupportFragment<HomePresenter, HomeView>(), HomeView {
     private var a11yListener: AccessibilityManager.AccessibilityStateChangeListener? = null
 
     override fun onDestroyView() {
+        mBinding?.root?.let(TransitionManager::endTransitions)
         super.onDestroyView()
         a11yListener?.let {
             (context?.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager)
@@ -2046,7 +2096,7 @@ class HomeFragment : BaseSupportFragment<HomePresenter, HomeView>(), HomeView {
         }
         pendingRequests = requests
         pendingFeeds = isFeed
-        pendingAdapter?.update(requests)
+        pendingAdapter?.submitList(requests.toList())
         val hasRequests = requests.isNotEmpty()
         binding.invitationCard.apply {
             invitationGroup.isVisible = hasRequests
@@ -2058,6 +2108,7 @@ class HomeFragment : BaseSupportFragment<HomePresenter, HomeView>(), HomeView {
             invitationIcon.imageTintList = android.content.res.ColorStateList.valueOf(
                 cx.ring.utils.ColorPrefs.getColor(requireContext(), cx.ring.utils.ColorPrefs.BADGE_BORDER))
             invitationBadge.text = NumberFormat.getIntegerInstance().format(requests.size)
+            pendingCount.text = invitationBadge.text
             invitationReceivedTxt.text = previews.joinToString(", ") { it.title }
         }
         updateAppBarLayoutBottomPadding(hasRequests)

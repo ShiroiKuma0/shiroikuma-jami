@@ -572,4 +572,20 @@
         <item quantity="other">Sdíleno s %d kontakty</item>
     </plurals>
 
+    <string name="feed_write_post">Napsat příspěvek</string>
+    <string name="feed_write_comment">Napsat komentář</string>
+    <string name="feed_comment">Komentář</string>
+    <string name="feed_reply">Odpovědět</string>
+    <string name="feed_react">Reagovat na příspěvek</string>
+    <string name="feed_comments_expanded">Komentáře rozbaleny</string>
+    <string name="feed_comments_collapsed">Komentáře sbaleny</string>
+    <string name="feed_open_photo">Otevřít fotografii</string>
+    <string name="feed_play_video">Přehrát video</string>
+    <string name="feed_post_timestamp">%1$s · %2$s</string>
+    <plurals name="feed_comment_count">
+        <item quantity="one">%d komentář</item>
+        <item quantity="few">%d komentáře</item>
+        <item quantity="other">%d komentářů</item>
+    </plurals>
+
 </resources>
