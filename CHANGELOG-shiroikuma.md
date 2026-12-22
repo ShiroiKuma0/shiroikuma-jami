@@ -7,7 +7,7 @@ listed is built on top of stock.
 
 ---
 
-## Unreleased
+## 20261218-01+2026-12-22.15-11.gc308f980+000 — 2026-12-22
 
 ### 白い熊 GNU Jami
 
