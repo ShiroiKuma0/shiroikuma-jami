@@ -566,4 +566,18 @@
         <item quantity="other">%d 件の連絡先と共有しました</item>
     </plurals>
 
+    <string name="feed_write_post">投稿を書く</string>
+    <string name="feed_write_comment">コメントを書く</string>
+    <string name="feed_comment">コメント</string>
+    <string name="feed_reply">返信</string>
+    <string name="feed_react">投稿にリアクション</string>
+    <string name="feed_comments_expanded">コメントを展開しました</string>
+    <string name="feed_comments_collapsed">コメントを折りたたみました</string>
+    <string name="feed_open_photo">写真を開く</string>
+    <string name="feed_play_video">動画を再生</string>
+    <string name="feed_post_timestamp">%1$s · %2$s</string>
+    <plurals name="feed_comment_count">
+        <item quantity="other">コメント %d件</item>
+    </plurals>
+
 </resources>
