@@ -492,6 +492,23 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             </intent-filter>
         </activity>
 
+        <!-- The link that screen_state gives a screenshot (see automation/ScreenShown.kt): it only OPENS a
+             conversation, so it takes no token and sends, calls and changes nothing. -->
+        <activity
+            android:name=".automation.ConversationLinkActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="jami-view" android:host="conversation" />
+            </intent-filter>
+        </activity>
+
         <!-- Protected contacts: primary entry point for the companion (白い熊 自由作業盤). Explicit
              broadcast so it is delivered while Jami is backgrounded. Unauthenticated; see
              ProtectedContactsReceiver. -->
