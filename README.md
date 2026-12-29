@@ -458,6 +458,13 @@ journal it can catch up on and announced live by a broadcast addressed to that o
 conversations nobody watches never leave Jami. It is what lets a phone at home forward SMS into
 Jami and send the replies back out.
 
+**And a link for a screenshot.** The verified door answers `screen_state` with what is on the screen
+now, when a conversation is in front: `kind` = `conversation`, the name the title bar shows, and a
+`url` (`jami-view://conversation/<account>/<conversation>`) that opens that conversation again. It
+carries no message text, no words and no numbers beyond the ids the link needs. A protected contact
+answers `private`. The link is opened by `ConversationLinkActivity` (exported, token-free, and it
+only opens: it sends, calls and changes nothing); a conversation that is gone opens the list.
+
 ## 🩺 Diagnostics, all behind switches
 
 Every diagnostic the fork has added over the months — connection attempts, DHT proxy and push
