@@ -7,6 +7,20 @@ listed is built on top of stock.
 
 ---
 
+## Unreleased
+
+### 白い熊 GNU Jami
+
+- The fork is rebased onto upstream's `444aae0ec` (tip of 2026-12-27, upstream version 20261218-01); the daemon stays at `9096f4f3f`. No change of ours is added in this sync.
+
+### Upstream GNU Jami c308f9807..444aae0ec
+
+- tv: request camera permission for video calls (`444aae0ec`)
+- call: start call once after permission results (`be803e31d`)
+- call: answer with camera granted while ringing (`43971449f`)
+
+---
+
 ## 20261218-01+2026-12-22.15-11.gc308f980+000 — 2026-12-22
 
 ### 白い熊 GNU Jami
