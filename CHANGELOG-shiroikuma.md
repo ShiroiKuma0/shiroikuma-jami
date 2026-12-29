@@ -7,6 +7,15 @@ listed is built on top of stock.
 
 ---
 
+## 20261218-01+2026-12-27.21-36.g444aae0e+001 — 2026-12-29
+
+### 白い熊 GNU Jami
+
+- Automation: `screen_state` on the data door answers the conversation on the screen (`kind` = `conversation`, its title, and a `url` that opens it again). No message text. A protected contact answers `ERROR:private` with `private` = `true`. Built for 白い熊 自由作業盤’s screenshots.
+- Automation: `ConversationLinkActivity` opens that link (`jami-view://conversation/<account>/<conversation>`). Token-free; it only opens a conversation. A conversation that is gone opens the list.
+
+---
+
 ## 20261218-01+2026-12-27.21-36.g444aae0e+000 — 2026-12-29
 
 ### 白い熊 GNU Jami
