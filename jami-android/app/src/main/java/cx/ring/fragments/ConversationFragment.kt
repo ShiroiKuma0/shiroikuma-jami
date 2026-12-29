@@ -1763,6 +1763,20 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
     override fun onResume() {
         super.onResume()
         binding?.histList?.post { checkSeen() }
+        // SK-SCREENSTATE: what is on the screen, for the automation's screen_state (ScreenShown).
+        cx.ring.automation.ScreenShown.show(this)
+    }
+
+    override fun onPause() {
+        cx.ring.automation.ScreenShown.hide(this)
+        super.onPause()
+    }
+
+    /** SK-SCREENSTATE: the name the title bar shows right now, or null. Main thread only. */
+    fun screenTitle(): String? {
+        val b = binding ?: return null
+        val view = listOf(b.contactTitle, b.threadConversationName).firstOrNull { it.isShown } ?: b.contactTitle
+        return view.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }
     }
 
     override fun onStop() {

@@ -70,6 +70,7 @@ class AutomationProvider : ContentProvider() {
 
         return when (method) {
             METHOD_DESCRIBE -> ok(describe(ctx))
+            METHOD_SCREEN_STATE -> ScreenShown.answer(ctx)
             METHOD_EXPORT -> start(ctx, extras, importing = false)
             METHOD_IMPORT -> start(ctx, extras, importing = true)
             METHOD_CANCEL -> {
@@ -177,6 +178,8 @@ class AutomationProvider : ContentProvider() {
         const val METHOD_EXPORT = "export"
         const val METHOD_IMPORT = "import"
         const val METHOD_CANCEL = "cancel"
+        /** What the screen shows now, as a conversation link for a screenshot (see [ScreenShown]). */
+        const val METHOD_SCREEN_STATE = "screen_state"
         const val BRIDGE_PREFIX = "bridge_"
 
         const val KEY_RESULT = "result"
