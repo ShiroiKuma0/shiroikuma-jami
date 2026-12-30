@@ -40,6 +40,17 @@ class ParticipantsContainerView// adding name, mic etc..
     constructor(context: Context, attrs: AttributeSet) : this(context, attrs, 0, 0)
 
     var participants: List<ParticipantInfo> = ArrayList()
+
+    /** shiroikuma: the tiles that show video now, and who is told when that changes. */
+    private val withVideo = HashSet<String>()
+    val hasVideo: Boolean get() = withVideo.isNotEmpty()
+    var onVideoChanged: (() -> Unit)? = null
+
+    private fun noteVideo(tag: String, video: Boolean) {
+        val before = hasVideo
+        if (video) withVideo.add(tag) else withVideo.remove(tag)
+        if (before != hasVideo) onVideoChanged?.invoke()
+    }
     private val hscroll = HorizontalScrollView(context)
     private val vscroll = ScrollView(context)
     private val ll = FrameLayout(context)
@@ -55,6 +66,8 @@ class ParticipantsContainerView// adding name, mic etc..
     }
 
     fun initialize() {
+        val tags = participants.mapTo(HashSet()) { it.sinkId ?: it.contact.contact.uri.uri }
+        for (gone in withVideo.filter { it !in tags }) noteVideo(gone, false)
         if (participants.isEmpty()) {
             removeAllViews()
             return
@@ -133,6 +146,7 @@ class ParticipantsContainerView// adding name, mic etc..
             participantInfoOverlay.root.radius = if(pipMode) 0f else cornerRadius
 
             participantInfoOverlay.sink.videoListener = { hasVideo ->
+                noteVideo(viewTag, hasVideo)
                 participantInfoOverlay.avatar.isVisible = !hasVideo
                 if (!hasVideo) {
                     participantInfoOverlay.avatar.setImageDrawable(AvatarDrawable.Builder()

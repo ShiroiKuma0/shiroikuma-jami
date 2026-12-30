@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- 白い熊 fork: no colour here. A stub drawn in code from colour roles — see cx.ring.sk.SkShape. -->
-<drawable xmlns:android="http://schemas.android.com/apk/res/android"
-    class="cx.ring.sk.SkShape"
-    shape="oval" fill="sk_role_call_accept" stroke="sk_role_call_accept" strokeDp="3" ripple="sk_role_pressed" />

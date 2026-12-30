@@ -84,6 +84,7 @@ class CallActivity : AppCompatActivity() {
     }
 
     override fun onBackPressed() {
+        if (callFragment?.closeMore() == true) return   // shiroikuma: the More panel first
         val presenter = callFragment?.presenter
         if (presenter?.mOnGoingCall == true && presenter.isVideoActive()) {
             presenter.requestPipMode()
@@ -92,8 +93,14 @@ class CallActivity : AppCompatActivity() {
         }
     }
 
+    override fun onPause() {
+        inFront = false
+        super.onPause()
+    }
+
     override fun onResume() {
         super.onResume()
+        inFront = true
         currentOrientation = resources.configuration.orientation
         volumeControlStream = AudioManager.STREAM_VOICE_CALL
     }
@@ -200,8 +207,6 @@ class CallActivity : AppCompatActivity() {
     fun hideSystemUI() {
         val callFragment = callFragment ?: return
         KeyboardVisibilityManager.hideKeyboard(this)
-        callFragment.resetBottomSheetState()
-        callFragment.moveBottomSheet(CallFragment.BottomSheetAnimation.DOWN)
         isFullscreen = true
         if (!callFragment.isChooseExtensionMode) {
             //callFragment.toggleVideoExtensionsCarousel(false)
@@ -219,7 +224,6 @@ class CallActivity : AppCompatActivity() {
                 window.navigationBarColor = resources.getColor(R.color.color_bottom_sheet_background)
                 WindowInsetsControllerCompat(window, this).show(WindowInsetsCompat.Type.systemBars())
             }
-            callFragment.moveBottomSheet(CallFragment.BottomSheetAnimation.UP)
             //callFragment.toggleVideoExtensionsCarousel(true)
             restartNoInteractionTimer()
         }
@@ -238,6 +242,11 @@ class CallActivity : AppCompatActivity() {
         get() = supportFragmentManager.findFragmentByTag(CALL_FRAGMENT_TAG) as CallFragment?
 
     companion object {
+        /** shiroikuma: a call screen is in front — asked before a banner is raised in its place. */
+        @Volatile
+        var inFront = false
+            private set
+
         private val TAG = CallActivity::class.simpleName!!
         private const val CALL_FRAGMENT_TAG = "CALL_FRAGMENT_TAG"
 
