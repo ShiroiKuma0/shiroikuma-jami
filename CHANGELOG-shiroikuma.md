@@ -7,7 +7,11 @@ listed is built on top of stock.
 
 ---
 
-## Unreleased
+## 20261218-01+2026-12-30.04-38.g0baf08cb+000 — 2026-12-30
+
+### 白い熊 GNU Jami
+
+- No new changes of our own: this release moves the fork onto the newest upstream. The media viewer that swipes between pictures and videos, and the account row on the share screen, are kept and work together with upstream's new video previews.
 
 ### Upstream GNU Jami 444aae0e..0baf08cb
 
