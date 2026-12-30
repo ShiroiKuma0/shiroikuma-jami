@@ -7,6 +7,18 @@ listed is built on top of stock.
 
 ---
 
+## Unreleased
+
+### Upstream GNU Jami 444aae0e..0baf08cb
+
+2 commits, 2026-12-28 – 2026-12-30; upstream's version stays 20261218-01, the daemon has not moved.
+
+- Share screen: a video shows a still picture with a play mark and opens in the viewer when tapped, instead of playing by itself in a loop (`7fb8f3b43`).
+- Feed: video previews are decoded in the background, cached, and keep their size, so posts with videos no longer hold up scrolling (`0baf08cbd`).
+- Media viewer: a video opened without a known preview size takes its size from the video itself (`0baf08cbd`).
+
+---
+
 ## 20261218-01+2026-12-27.21-36.g444aae0e+002 — 2026-12-30
 
 ### 白い熊 GNU Jami
