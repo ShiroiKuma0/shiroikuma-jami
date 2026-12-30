@@ -17,6 +17,14 @@ object FontPrefs {
     const val FLASH = "flash"
     const val INFO_HEADING = "info_heading"
     const val INFO_BODY = "info_body"
+    // The call screen; without a size of their own they take the screen's (SkCallLook), not DEFAULT's.
+    const val CALL_NAME = "call_name"
+    const val CALL_NUMBER = "call_number"
+    const val CALL_STATUS = "call_status"
+    /** Round buttons of the call screen: their size in percent of the built-in one. */
+    const val CALL_SIZE_DECISION = "call_size_decision"
+    const val CALL_SIZE_CONTROL = "call_size_control"
+    const val CALL_SIZE_SMALL = "call_size_small"
 
     private const val PREFS = "shiroikuma_fonts"
     private fun p(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -43,6 +51,11 @@ object FontPrefs {
     fun getStatusIconLines(c: Context): Float = p(c).getFloat("status_icon_lines", 1f)
     fun setStatusIconLines(c: Context, lines: Float) {
         p(c).edit().putFloat("status_icon_lines", lines).apply()
+    }
+
+    fun getCallSizePct(c: Context, key: String): Int = p(c).getInt(key, 100)
+    fun setCallSizePct(c: Context, key: String, pct: Int) {
+        p(c).edit().putInt(key, pct).apply()
     }
 
     fun fontsDir(c: Context): File = File(c.filesDir, "fonts").apply { mkdirs() }

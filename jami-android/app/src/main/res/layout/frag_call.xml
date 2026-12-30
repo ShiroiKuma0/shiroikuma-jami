@@ -18,7 +18,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/black"
+    android:background="@color/sk_role_call_ground"
     android:keepScreenOn="true"
     tools:background="@android:color/black"
     tools:context=".client.CallActivity">
@@ -30,42 +30,262 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         android:visibility="visible"
         app:isFullscreen="true"/>
 
-    <cx.ring.views.ParticipantsContainerView
-        android:id="@+id/participant_overlay_container"
+    <!-- 白い熊: the call screen shared by the sister apps (2026-12-30) — see cx.ring.sk.SkCallScreen.kt.
+         SkCallScreenLayout alone arranges its children, by id and from its own size: no layout twins. -->
+    <cx.ring.sk.SkCallScreenLayout
+        android:id="@+id/sk_call_screen"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:animateLayoutChanges="false"
-        android:visibility="gone" />
+        android:layout_height="match_parent">
 
-    <LinearLayout
-        android:id="@+id/call_on_hold_banner"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginBottom="132dp"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:paddingHorizontal="16dp"
-        android:paddingVertical="8dp"
-        android:background="@drawable/background_call_banner"
-        android:visibility="gone" >
+        <cx.ring.views.ParticipantsContainerView
+            android:id="@+id/participant_overlay_container"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:animateLayoutChanges="false"
+            android:visibility="gone" />
 
-        <View
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:layout_marginEnd="8dp"
-            android:background="@drawable/baseline_call_onhold_24"
-            android:backgroundTint="@color/grey_500"/>
+        <!-- The caller's picture, and the round stand-in of a caller without one. -->
+        <cx.ring.sk.SkPosterView
+            android:id="@+id/sk_poster"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="fitXY" />
 
-        <TextView
-            android:id="@+id/call_on_hold_text"
-            android:layout_width="wrap_content"
+        <cx.ring.views.AvatarView
+            android:id="@+id/contact_bubble"
+            android:layout_width="200dp"
+            android:layout_height="200dp" />
+
+        <!-- Who, in which app, on which account, and what the call is doing or how long it has run. -->
+        <LinearLayout
+            android:id="@+id/sk_text"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/call_on_hold"
-            android:textColor="@android:color/white"
-            android:textSize="24sp"
-            android:textStyle="bold" />
-    </LinearLayout>
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingHorizontal="14dp"
+            android:paddingBottom="4dp">
+
+            <TextView
+                android:id="@+id/contact_bubble_txt"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:gravity="center"
+                android:textColor="@color/sk_role_call_name"
+                android:textSize="36sp" />
+
+            <TextView
+                android:id="@+id/contact_bubble_num_txt"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="middle"
+                android:singleLine="true"
+                android:visibility="gone"
+                android:gravity="center"
+                android:textColor="@color/sk_role_call_number"
+                android:textSize="22sp" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/sk_origin_icon"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:importantForAccessibility="no" />
+
+                <TextView
+                    android:id="@+id/sk_origin_name"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:singleLine="true"
+                    android:textColor="@color/sk_role_call_origin"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/sk_call_account"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:gravity="center"
+                android:textColor="@color/sk_role_call_account"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/call_status_txt"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:maxLines="2"
+                android:gravity="center"
+                android:textColor="@color/sk_role_call_status"
+                android:textSize="22sp" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/sk_controls"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingTop="14dp"
+            android:paddingBottom="14dp">
+
+            <!-- An incoming video call: answer with or without our picture. -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/call_mode_toggle_btn"
+                style="@style/Widget.Material3Expressive.Button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:text="@string/switch_to_audio"
+                android:visibility="gone"
+                app:icon="@drawable/videocam_24px"
+                app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.Small" />
+
+            <!-- Ringing: what can be taken back above, the decision below. -->
+            <LinearLayout
+                android:id="@+id/call_btn_row"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:baselineAligned="false"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <cx.ring.sk.SkCallButton
+                    android:id="@+id/call_silence_btn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:skCallIcon="@drawable/baseline_notifications_off_24"
+                    app:skCallKind="small"
+                    app:skCallLabel="@string/sk_call_silence" />
+                <cx.ring.sk.SkCallButton
+                    android:id="@+id/call_decline_msg_btn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:skCallIcon="@drawable/baseline_chat_24"
+                    app:skCallKind="small"
+                    app:skCallLabel="@string/sk_call_message" />
+                <cx.ring.sk.SkCallButton
+                    android:id="@+id/call_on_speaker_btn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:skCallIcon="@drawable/baseline_volume_up_24"
+                    app:skCallKind="small"
+                    app:skCallLabel="@string/sk_call_on_speaker" />
+                <cx.ring.sk.SkCallButton
+                    android:id="@+id/call_block_btn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:skCallIcon="@drawable/baseline_block_24"
+                    app:skCallKind="small"
+                    app:skCallLabel="@string/block" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/call_decision_row"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:baselineAligned="false"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <cx.ring.sk.SkCallButton
+                    android:id="@+id/call_refuse_btn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:skCallIcon="@drawable/baseline_call_end_24"
+                    app:skCallKind="end"
+                    app:skCallLabel="@string/sk_call_decline" />
+
+                <cx.ring.sk.SkCallButton
+                    android:id="@+id/call_accept_btn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="30dp"
+                    app:skCallIcon="@drawable/baseline_call_24"
+                    app:skCallKind="answer"
+                    app:skCallLabel="@string/sk_quiet_call_answer" />
+            </LinearLayout>
+
+            <!-- Running, or ringing at the other end (then Mute, Speaker and More only). -->
+            <cx.ring.sk.SkCallGrid
+                android:id="@+id/call_running_grid"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone">
+
+                <cx.ring.sk.SkCallButton
+                    android:id="@+id/call_mic_btn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:skCallIcon="@drawable/baseline_mic_on_24"
+                    app:skCallKind="control"
+                    app:skCallLabel="@string/sk_call_mute" />
+                <cx.ring.sk.SkCallButton
+                    android:id="@+id/call_speaker_btn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:skCallIcon="@drawable/baseline_volume_up_24"
+                    app:skCallKind="control"
+                    app:skCallLabel="@string/audio_output_speaker" />
+                <cx.ring.sk.SkCallButton
+                    android:id="@+id/call_dialpad_btn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:skCallIcon="@drawable/baseline_dialpad_24"
+                    app:skCallKind="control"
+                    app:skCallLabel="@string/sk_call_keypad" />
+                <cx.ring.sk.SkCallButton
+                    android:id="@+id/call_hold_btn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:skCallIcon="@drawable/baseline_pause_24"
+                    app:skCallKind="control"
+                    app:skCallLabel="@string/sk_call_hold" />
+                <cx.ring.sk.SkCallButton
+                    android:id="@+id/call_videocam_btn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:skCallIcon="@drawable/baseline_videocam_on_24"
+                    app:skCallKind="control"
+                    app:skCallLabel="@string/sk_call_video" />
+                <cx.ring.sk.SkCallButton
+                    android:id="@+id/call_more_btn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:skCallIcon="@drawable/sk_call_more_24"
+                    app:skCallKind="control"
+                    app:skCallLabel="@string/sk_call_more" />
+            </cx.ring.sk.SkCallGrid>
+
+            <cx.ring.sk.SkCallButton
+                android:id="@+id/call_end_btn"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:visibility="gone"
+                app:skCallIcon="@drawable/baseline_call_end_24"
+                app:skCallKind="end"
+                app:skCallLabel="@string/sk_call_end" />
+
+        </LinearLayout>
+
+    </cx.ring.sk.SkCallScreenLayout>
 
     <!-- video surfaces layout -->
     <RelativeLayout
@@ -143,248 +363,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
     </RelativeLayout>
 
-    <!--waiting screen layout-->
     <RelativeLayout
         android:id="@+id/call_relative_layout_buttons"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:clipToPadding="false">
-
-        <androidx.constraintlayout.widget.ConstraintLayout
-            android:id="@+id/contact_bubble_layout"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent">
-
-            <!-- Top group: Avatar + name + status -->
-            <androidx.constraintlayout.widget.ConstraintLayout
-                android:id="@+id/call_contact_info_container"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingTop="@dimen/contact_bubble_top_padding"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintVertical_chainStyle="spread_inside">
-
-                <!-- Avatar Container -->
-                <RelativeLayout
-                    android:id="@+id/avatar_container"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent">
-
-                    <cx.ring.views.AvatarView
-                        android:id="@+id/contact_bubble"
-                        android:layout_width="120dp"
-                        android:layout_height="120dp"
-                        android:layout_centerInParent="true"
-                        tools:avatar="@tools:sample/avatars"
-                        tools:uri="@tools:sample/first_names" />
-                </RelativeLayout>
-
-                <!-- Contact Name -->
-                <TextView
-                    android:id="@+id/contact_bubble_txt"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:ellipsize="middle"
-                    android:gravity="center"
-                    android:paddingHorizontal="32dp"
-                    android:singleLine="true"
-                    android:textAppearance="?android:attr/textAppearanceLarge"
-                    android:textColor="@color/shiroikuma_call_yellow"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/avatar_container"
-                    tools:text="@tools:sample/full_names" />
-
-                <!-- Contact Number -->
-                <TextView
-                    android:id="@+id/contact_bubble_num_txt"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:ellipsize="middle"
-                    android:gravity="center"
-                    android:paddingHorizontal="32dp"
-                    android:singleLine="true"
-                    android:textAppearance="?android:attr/textAppearanceMedium"
-                    android:textColor="@color/shiroikuma_call_yellow"
-                    android:visibility="gone"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/contact_bubble_txt"
-                    tools:text="jami:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-                    tools:visibility="visible" />
-
-                <!-- Call Status -->
-                <TextView
-                    android:id="@+id/call_status_txt"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:gravity="center"
-                    android:paddingHorizontal="32dp"
-                    android:textColor="@color/shiroikuma_call_yellow"
-                    android:textSize="16sp"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/contact_bubble_num_txt"
-                    tools:text="Connecting" />
-
-            </androidx.constraintlayout.widget.ConstraintLayout>
-
-            <!-- shiroikuma: the incoming-call controls. Was a MaterialButtonGroup of two text
-                 buttons; now 72dp circles in denwa's geometry — Silence and Message above,
-                 Decline left and Accept right — so an incoming call can be quietened without
-                 refusing it, or declined with a predefined message. The container keeps its id, its four constraints and its margins, so
-                 the window-insets listener and call_mode_toggle_btn's anchor are untouched. -->
-            <LinearLayout
-                android:id="@+id/call_btn_row"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="20dp"
-                android:layout_marginEnd="20dp"
-                android:layout_marginBottom="@dimen/contact_bubble_bottom_margin"
-                android:gravity="center_horizontal"
-                android:orientation="vertical"
-                android:visibility="gone"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                tools:visibility="visible">
-
-                <!-- shiroikuma: Silence and Message side by side. Each column is 128dp wide, so the
-                     row is 256dp against the 200dp Decline/Accept row below (72 + 56 + 72); both are
-                     centred, which puts Silence exactly over Decline and Message exactly over Accept. -->
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="20dp"
-                    android:orientation="horizontal">
-
-                    <LinearLayout
-                        android:layout_width="128dp"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_horizontal"
-                        android:orientation="vertical">
-
-                        <ImageView
-                            android:id="@+id/call_silence_btn"
-                            android:layout_width="72dp"
-                            android:layout_height="72dp"
-                            android:background="@drawable/shiroikuma_call_silence_bg"
-                            android:clickable="true"
-                            android:contentDescription="@string/sk_call_silence_desc"
-                            android:focusable="true"
-                            android:padding="20dp"
-                            android:scaleType="fitCenter"
-                            android:src="@drawable/baseline_notifications_off_24"
-                            android:tint="@color/shiroikuma_call_yellow" />
-
-                        <TextView
-                            android:id="@+id/call_silence_label"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:text="@string/sk_call_silence"
-                            android:textColor="@color/shiroikuma_call_yellow"
-                            android:textSize="16sp" />
-
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="128dp"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_horizontal"
-                        android:orientation="vertical">
-
-                        <ImageView
-                            android:id="@+id/call_decline_msg_btn"
-                            android:layout_width="72dp"
-                            android:layout_height="72dp"
-                            android:background="@drawable/shiroikuma_call_silence_bg"
-                            android:clickable="true"
-                            android:contentDescription="@string/sk_decline_msg_desc"
-                            android:focusable="true"
-                            android:padding="20dp"
-                            android:scaleType="fitCenter"
-                            android:src="@drawable/baseline_chat_24"
-                            android:tint="@color/shiroikuma_call_yellow" />
-
-                        <TextView
-                            android:id="@+id/call_decline_msg_label"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:text="@string/sk_decline_msg"
-                            android:textColor="@color/shiroikuma_call_yellow"
-                            android:textSize="16sp" />
-
-                    </LinearLayout>
-
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <ImageView
-                        android:id="@+id/call_refuse_btn"
-                        android:layout_width="72dp"
-                        android:layout_height="72dp"
-                        android:background="@drawable/shiroikuma_call_decline_bg"
-                        android:clickable="true"
-                        android:contentDescription="@string/action_call_decline"
-                        android:focusable="true"
-                        android:padding="18dp"
-                        android:scaleType="fitCenter"
-                        android:src="@drawable/baseline_call_end_24"
-                        android:stateListAnimator="@animator/button_press_scale"
-                        android:tint="@color/sk_role_call_decline_glyph" />
-
-                    <ImageView
-                        android:id="@+id/call_accept_btn"
-                        android:layout_width="72dp"
-                        android:layout_height="72dp"
-                        android:layout_marginStart="56dp"
-                        android:background="@drawable/shiroikuma_call_accept_bg"
-                        android:clickable="true"
-                        android:contentDescription="@string/action_call_accept"
-                        android:focusable="true"
-                        android:padding="18dp"
-                        android:scaleType="fitCenter"
-                        android:src="@drawable/baseline_call_24"
-                        android:stateListAnimator="@animator/button_press_scale"
-                        android:tint="@color/sk_role_call_accept_glyph" />
-
-                </LinearLayout>
-
-            </LinearLayout>
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/call_mode_toggle_btn"
-                style="@style/Widget.Material3Expressive.Button"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                android:contentDescription="@string/switch_to_audio"
-                android:stateListAnimator="@animator/button_press_scale"
-                android:text="@string/switch_to_audio"
-                android:visibility="gone"
-                app:icon="@drawable/videocam_24px"
-                app:layout_constraintBottom_toTopOf="@id/call_btn_row"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.Small"
-                tools:visibility="visible" />
-
-        </androidx.constraintlayout.widget.ConstraintLayout>
+        android:layout_height="match_parent">
 
         <EditText
             android:id="@+id/dialpad_edit_text"
@@ -426,630 +408,333 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
     </RelativeLayout>
 
-    <!-- Bottom sheet coordinator -->
-    <androidx.coordinatorlayout.widget.CoordinatorLayout
-        android:id="@+id/call_coordinator_option_container"
+    <!-- What More opens: everything needed rarely. A touch beside the panel closes it. -->
+    <FrameLayout
+        android:id="@+id/call_more_catcher"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        tools:visibility="visible">
-        <!-- Bottom sheet -->
-        <FrameLayout
-            android:id="@+id/call_options_bottom_sheet"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:layout_gravity="center"
-            android:visibility="gone"
-            app:behavior_fitToContents="false"
-            app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior"
-            tools:visibility="gone">
+        android:clickable="true"
+        android:importantForAccessibility="no"
+        android:visibility="gone">
 
-            <androidx.constraintlayout.widget.ConstraintLayout
-                android:id="@+id/constraint_bs_container"
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/call_more_panel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:background="@drawable/bottomsheet_black_yellow"
+            android:clickable="true">
+
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/background_call_menu">
-                <!-- handle bar -->
-                <View
-                    android:id="@+id/call_drawer_handle"
-                    android:layout_width="40dp"
-                    android:layout_height="3dp"
-                    android:layout_alignParentStart="true"
-                    android:layout_alignParentEnd="true"
-                    android:background="@drawable/drawer_handlebar"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent" />
+                android:orientation="vertical"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp">
 
-                <!-- Icons grid -->
                 <cx.ring.views.CustomGridLayout
                     android:id="@+id/call_parameters_grid"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="5dp"
-                    android:columnCount="5"
-                    android:visibility="visible"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/call_drawer_handle">
+                    android:columnCount="4">
 
-                    <!-- Sound button -->
-                    <LinearLayout
-                        android:id="@+id/sound_btn_container"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_rowWeight="1"
-                        android:layout_columnWeight="1"
-                        android:orientation="vertical"
-                        android:padding="5dp">
+            <LinearLayout
+                android:id="@+id/audio_bt_btn_container"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_rowWeight="1"
+                android:layout_columnWeight="1"
+                android:orientation="vertical"
+                android:padding="5dp">
 
-                        <cx.ring.views.CheckableImageButton
-                            android:id="@+id/call_speaker_btn"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:background="@drawable/call_button_background_checkable"
-                            android:contentDescription="@string/ab_action_speakerphone"
-                            android:padding="16dp"
-                            app:srcCompat="@drawable/baseline_sound_24"
-                            app:tint="@color/shiroikuma_call_icon" />
+                <cx.ring.views.CheckableImageButton
+                    android:id="@+id/call_audio_bt_btn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:background="@drawable/call_button_background_checkable"
+                    android:contentDescription="@string/audio_output_bluetooth"
+                    android:padding="16dp"
+                    app:srcCompat="@drawable/baseline_bluetooth_24"
+                    app:tint="@color/shiroikuma_call_icon" />
 
-                        <TextView
-                            android:id="@+id/textView_call_speaker"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:layout_marginTop="2dp"
-                            android:ellipsize="end"
-                            android:scrollHorizontally="false"
-                            android:singleLine="true"
-                            android:text="@string/bottomSheet_sound_output_btn"
-                            android:textAlignment="center"
-                            android:textColor="@color/shiroikuma_call_yellow"
-                            android:textSize="11sp" />
-                    </LinearLayout>
+                <TextView
+                    android:id="@+id/textView_call_audio_bt"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:scrollHorizontally="false"
+                    android:singleLine="true"
+                    android:text="@string/audio_output_bluetooth"
+                    android:textAlignment="center"
+                    android:textColor="@color/shiroikuma_call_yellow"
+                    android:textSize="11sp" />
+            </LinearLayout>
 
-                    <!-- Mic button -->
-                    <LinearLayout
-                        android:id="@+id/microphone_btn_container"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_rowWeight="1"
-                        android:layout_columnWeight="1"
-                        android:orientation="vertical"
-                        android:padding="5dp">
+            <LinearLayout
+                android:id="@+id/audio_mute_btn_container"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_rowWeight="1"
+                android:layout_columnWeight="1"
+                android:orientation="vertical"
+                android:padding="5dp">
 
-                        <cx.ring.views.CheckableImageButton
-                            android:id="@+id/call_mic_btn"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:background="@drawable/call_button_background_checkable"
-                            android:contentDescription="@string/action_call_mic_mute"
-                            android:padding="16dp"
-                            app:srcCompat="@drawable/baseline_mic_24"
-                            app:tint="@color/call_button" />
+                <cx.ring.views.CheckableImageButton
+                    android:id="@+id/call_audio_mute_btn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:background="@drawable/call_button_background_checkable"
+                    android:contentDescription="@string/audio_output_mute"
+                    android:padding="16dp"
+                    app:srcCompat="@drawable/baseline_sound_off_24"
+                    app:tint="@color/shiroikuma_call_icon" />
 
-                        <TextView
-                            android:id="@+id/textView_call_mic_btn"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:layout_marginTop="2dp"
-                            android:ellipsize="end"
-                            android:scrollHorizontally="false"
-                            android:singleLine="true"
-                            android:text="@string/bottomSheet_mute_microphone_btn"
-                            android:textAlignment="center"
-                            android:textColor="@color/shiroikuma_call_yellow"
-                            android:textSize="11sp" />
-                    </LinearLayout>
+                <TextView
+                    android:id="@+id/textView_call_audio_mute"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:scrollHorizontally="false"
+                    android:singleLine="true"
+                    android:text="@string/audio_output_mute"
+                    android:textAlignment="center"
+                    android:textColor="@color/shiroikuma_call_yellow"
+                    android:textSize="11sp" />
+            </LinearLayout>
 
-                    <!-- Hangup button -->
-                    <LinearLayout
-                        android:id="@+id/hng_up_btn_container"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_rowWeight="1"
-                        android:layout_columnWeight="1"
-                        android:orientation="vertical"
-                        android:padding="5dp">
+            <LinearLayout
+                android:id="@+id/Flip_cam_btn_container"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_rowWeight="1"
+                android:layout_columnWeight="1"
+                android:orientation="vertical"
+                android:padding="5dp">
 
-                        <cx.ring.views.CheckableImageButton
-                            android:id="@+id/call_hng_up_btn"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:background="@drawable/call_hangup_btn_background"
-                            android:contentDescription="@string/action_call_hangup"
-                            android:padding="16dp"
-                            app:srcCompat="@drawable/baseline_call_end_24"
-                            app:tint="@color/sk_role_call_decline_glyph" />
+                <cx.ring.views.CheckableImageButton
+                    android:id="@+id/call_camera_flip_btn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:background="@drawable/call_button_background_checkable"
+                    android:contentDescription="@string/camera_flip_btn_description"
+                    android:padding="16dp"
+                    app:srcCompat="@drawable/baseline_flip_camera_24"
+                    app:tint="@color/shiroikuma_call_icon" />
 
-                        <TextView
-                            android:id="@+id/textView_call_hng_up_btn"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:layout_marginTop="2dp"
-                            android:ellipsize="end"
-                            android:scrollHorizontally="false"
-                            android:singleLine="true"
-                            android:text="@string/bottomSheet_hangup_btn"
-                            android:textAlignment="center"
-                            android:textColor="@color/white"
-                            android:textSize="11sp" />
-                    </LinearLayout>
+                <TextView
+                    android:id="@+id/textView_call_camera_flip_btn"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:scrollHorizontally="false"
+                    android:singleLine="true"
+                    android:text="@string/bottomSheet_change_camera_btn"
+                    android:textAlignment="center"
+                    android:textColor="@color/shiroikuma_call_yellow"
+                    android:textSize="11sp" />
+            </LinearLayout>
 
-                    <!-- Camera toggle button -->
-                    <LinearLayout
-                        android:id="@+id/videocam_btn_container"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_rowWeight="1"
-                        android:layout_columnWeight="1"
-                        android:orientation="vertical"
-                        android:padding="5dp">
+            <LinearLayout
+                android:id="@+id/sharescreen_btn_container"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_rowWeight="1"
+                android:layout_columnWeight="1"
+                android:orientation="vertical"
+                android:padding="5dp">
 
-                        <cx.ring.views.CheckableImageButton
-                            android:id="@+id/call_videocam_btn"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:background="@drawable/call_button_background_checkable"
-                            android:contentDescription="@string/camera_toggle_btn_description"
-                            android:padding="16dp"
-                            app:srcCompat="@drawable/baseline_videocam_24"
-                            app:tint="@color/shiroikuma_call_icon" />
+                <cx.ring.views.CheckableImageButton
+                    android:id="@+id/call_sharescreen_btn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:background="@drawable/call_button_background_checkable"
+                    android:contentDescription="@string/screen_share_btn_description"
+                    android:padding="16dp"
+                    app:srcCompat="@drawable/baseline_mobile_screen_share_24"
+                    app:tint="@color/shiroikuma_call_icon" />
 
-                        <TextView
-                            android:id="@+id/textView_call_videocam_btn"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:layout_marginTop="2dp"
-                            android:ellipsize="end"
-                            android:scrollHorizontally="false"
-                            android:singleLine="true"
-                            android:text="@string/bottomSheet_camera_onoff_switch_btn"
-                            android:textAlignment="center"
-                            android:textColor="@color/shiroikuma_call_yellow"
-                            android:textSize="11sp" />
-                    </LinearLayout>
+                <TextView
+                    android:id="@+id/textView_call_sharescreen_btn"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:scrollHorizontally="false"
+                    android:singleLine="true"
+                    android:text="@string/bottomSheet_share_btn"
+                    android:textAlignment="center"
+                    android:textColor="@color/shiroikuma_call_yellow"
+                    android:textSize="11sp" />
+            </LinearLayout>
 
-                    <!-- Flip camera button -->
-                    <LinearLayout
-                        android:id="@+id/Flip_cam_btn_container"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_rowWeight="1"
-                        android:layout_columnWeight="1"
-                        android:orientation="vertical"
-                        android:padding="5dp">
+            <LinearLayout
+                android:id="@+id/add_participant_container"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_rowWeight="1"
+                android:layout_columnWeight="1"
+                android:orientation="vertical"
+                android:padding="5dp">
 
-                        <cx.ring.views.CheckableImageButton
-                            android:id="@+id/call_camera_flip_btn"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:background="@drawable/call_button_background_checkable"
-                            android:contentDescription="@string/camera_flip_btn_description"
-                            android:padding="16dp"
-                            app:srcCompat="@drawable/baseline_flip_camera_24"
-                            app:tint="@color/shiroikuma_call_icon" />
+                <cx.ring.views.CheckableImageButton
+                    android:id="@+id/add_participant_btn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:background="@drawable/call_button_background_pressable"
+                    android:contentDescription="@string/add_participant_btn_description"
+                    android:padding="16dp"
+                    app:srcCompat="@drawable/baseline_person_add_24"
+                    app:tint="@color/shiroikuma_call_icon" />
 
-                        <TextView
-                            android:id="@+id/textView_call_camera_flip_btn"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:layout_marginTop="2dp"
-                            android:ellipsize="end"
-                            android:scrollHorizontally="false"
-                            android:singleLine="true"
-                            android:text="@string/bottomSheet_change_camera_btn"
-                            android:textAlignment="center"
-                            android:textColor="@color/shiroikuma_call_yellow"
-                            android:textSize="11sp" />
-                    </LinearLayout>
+                <TextView
+                    android:id="@+id/textView_add_participant_btn"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:scrollHorizontally="false"
+                    android:singleLine="true"
+                    android:text="@string/bottomSheet_add_participants_btn"
+                    android:textAlignment="center"
+                    android:textColor="@color/shiroikuma_call_yellow"
+                    android:textSize="11sp" />
+            </LinearLayout>
 
-                    <!-- shiroikuma: Bluetooth audio-output toggle (row 2, before Mute) -->
-                    <LinearLayout
-                        android:id="@+id/audio_bt_btn_container"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_rowWeight="1"
-                        android:layout_columnWeight="1"
-                        android:orientation="vertical"
-                        android:padding="5dp">
+            <LinearLayout
+                android:id="@+id/record_btn_container"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_rowWeight="1"
+                android:layout_columnWeight="1"
+                android:orientation="vertical"
+                android:padding="5dp">
 
-                        <cx.ring.views.CheckableImageButton
-                            android:id="@+id/call_audio_bt_btn"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:background="@drawable/call_button_background_checkable"
-                            android:contentDescription="@string/audio_output_bluetooth"
-                            android:padding="16dp"
-                            app:srcCompat="@drawable/baseline_bluetooth_24"
-                            app:tint="@color/shiroikuma_call_icon" />
+                <cx.ring.views.CheckableImageButton
+                    android:id="@+id/call_record_btn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:background="@drawable/call_button_background_checkable"
+                    android:contentDescription="@string/shiroikuma_call_record"
+                    android:padding="16dp"
+                    app:srcCompat="@drawable/ic_call_record_24"
+                    app:tint="@color/shiroikuma_call_icon" />
 
-                        <TextView
-                            android:id="@+id/textView_call_audio_bt"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:layout_marginTop="2dp"
-                            android:ellipsize="end"
-                            android:scrollHorizontally="false"
-                            android:singleLine="true"
-                            android:text="@string/audio_output_bluetooth"
-                            android:textAlignment="center"
-                            android:textColor="@color/shiroikuma_call_yellow"
-                            android:textSize="11sp" />
-                    </LinearLayout>
+                <TextView
+                    android:id="@+id/textView_call_record_btn"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:scrollHorizontally="false"
+                    android:singleLine="true"
+                    android:text="@string/shiroikuma_call_record"
+                    android:textAlignment="center"
+                    android:textColor="@color/shiroikuma_call_yellow"
+                    android:textSize="11sp" />
+            </LinearLayout>
 
-                    <!-- shiroikuma: audio-output MUTE, split out of the old tri-state button -->
-                    <LinearLayout
-                        android:id="@+id/audio_mute_btn_container"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_rowWeight="1"
-                        android:layout_columnWeight="1"
-                        android:orientation="vertical"
-                        android:padding="5dp">
+            <LinearLayout
+                android:id="@+id/raiseHand_btn_container"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_rowWeight="1"
+                android:layout_columnWeight="1"
+                android:orientation="vertical"
+                android:padding="5dp">
 
-                        <cx.ring.views.CheckableImageButton
-                            android:id="@+id/call_audio_mute_btn"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:background="@drawable/call_button_background_checkable"
-                            android:contentDescription="@string/audio_output_mute"
-                            android:padding="16dp"
-                            app:srcCompat="@drawable/baseline_sound_off_24"
-                            app:tint="@color/shiroikuma_call_icon" />
+                <cx.ring.views.CheckableImageButton
+                    android:id="@+id/call_raiseHand_btn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:background="@drawable/call_button_background_checkable"
+                    android:contentDescription="@string/bottomSheet_raiseHand_btn"
+                    android:padding="16dp"
+                    app:srcCompat="@drawable/baseline_raisehand_24" />
 
-                        <TextView
-                            android:id="@+id/textView_call_audio_mute"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:layout_marginTop="2dp"
-                            android:ellipsize="end"
-                            android:scrollHorizontally="false"
-                            android:singleLine="true"
-                            android:text="@string/audio_output_mute"
-                            android:textAlignment="center"
-                            android:textColor="@color/shiroikuma_call_yellow"
-                            android:textSize="11sp" />
-                    </LinearLayout>
+                <TextView
+                    android:id="@+id/textView_raiseHand"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:scrollHorizontally="false"
+                    android:singleLine="true"
+                    android:text="@string/bottomSheet_raiseHand_btn"
+                    android:textAlignment="center"
+                    android:textColor="@color/shiroikuma_call_yellow"
+                    android:textSize="11sp" />
+            </LinearLayout>
 
-                    <!-- Add participant button -->
-                    <LinearLayout
-                        android:id="@+id/add_participant_container"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_rowWeight="1"
-                        android:layout_columnWeight="1"
-                        android:orientation="vertical"
-                        android:padding="5dp">
+            <LinearLayout
+                android:id="@+id/extensions_btn_container"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_rowWeight="1"
+                android:layout_columnWeight="1"
+                android:orientation="vertical"
+                android:padding="5dp">
 
-                        <cx.ring.views.CheckableImageButton
-                            android:id="@+id/add_participant_btn"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:background="@drawable/call_button_background_pressable"
-                            android:contentDescription="@string/add_participant_btn_description"
-                            android:padding="16dp"
-                            app:srcCompat="@drawable/baseline_person_add_24"
-                            app:tint="@color/shiroikuma_call_icon" />
+                <cx.ring.views.CheckableImageButton
+                    android:id="@+id/call_extensions_btn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:background="@drawable/call_button_background_checkable"
+                    android:contentDescription="@string/bottomSheet_extensions_btn"
+                    android:padding="16dp"
+                    app:srcCompat="@drawable/baseline_settings_24"
+                    app:tint="@color/shiroikuma_call_icon" />
 
-                        <TextView
-                            android:id="@+id/textView_add_participant_btn"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:layout_marginTop="2dp"
-                            android:ellipsize="end"
-                            android:scrollHorizontally="false"
-                            android:singleLine="true"
-                            android:text="@string/bottomSheet_add_participants_btn"
-                            android:textAlignment="center"
-                            android:textColor="@color/shiroikuma_call_yellow"
-                            android:textSize="11sp" />
-                    </LinearLayout>
-
-                    <!-- Screen Share button -->
-                    <LinearLayout
-                        android:id="@+id/sharescreen_btn_container"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_rowWeight="1"
-                        android:layout_columnWeight="1"
-                        android:orientation="vertical"
-                        android:padding="5dp">
-
-                        <cx.ring.views.CheckableImageButton
-                            android:id="@+id/call_sharescreen_btn"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:background="@drawable/call_button_background_checkable"
-                            android:contentDescription="@string/screen_share_btn_description"
-                            android:padding="16dp"
-                            app:srcCompat="@drawable/baseline_mobile_screen_share_24"
-                            app:tint="@color/shiroikuma_call_icon" />
-
-                        <TextView
-                            android:id="@+id/textView_call_sharescreen_btn"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:layout_marginTop="2dp"
-                            android:ellipsize="end"
-                            android:scrollHorizontally="false"
-                            android:singleLine="true"
-                            android:text="@string/bottomSheet_share_btn"
-                            android:textAlignment="center"
-                            android:textColor="@color/shiroikuma_call_yellow"
-                            android:textSize="11sp" />
-                    </LinearLayout>
-
-                    <!-- Dialpad button -->
-                    <LinearLayout
-                        android:id="@+id/dialpad_btn_container"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_rowWeight="1"
-                        android:layout_columnWeight="1"
-                        android:orientation="vertical"
-                        android:padding="5dp"
-                        android:visibility="gone"
-                        tools:visibility="visible">
-
-                        <cx.ring.views.CheckableImageButton
-                            android:id="@+id/call_dialpad_btn"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:background="@drawable/call_button_background_checkable"
-                            android:contentDescription="@string/bottomSheet_dialpad_btn"
-                            android:padding="16dp"
-                            app:srcCompat="@drawable/baseline_dialpad_24"
-                            app:tint="@color/shiroikuma_call_icon" />
-
-                        <TextView
-                            android:id="@+id/textView_call_dialpad_btn"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:layout_marginTop="2dp"
-                            android:ellipsize="end"
-                            android:scrollHorizontally="false"
-                            android:singleLine="true"
-                            android:text="@string/bottomSheet_dialpad_btn"
-                            android:textAlignment="center"
-                            android:textColor="@color/shiroikuma_call_yellow"
-                            android:textSize="11sp" />
-                    </LinearLayout>
-
-                    <!-- Raise Hand button -->
-                    <LinearLayout
-                        android:id="@+id/raiseHand_btn_container"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_rowWeight="1"
-                        android:layout_columnWeight="1"
-                        android:orientation="vertical"
-                        android:padding="5dp">
-
-                        <cx.ring.views.CheckableImageButton
-                            android:id="@+id/call_raiseHand_btn"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:background="@drawable/call_button_background_checkable"
-                            android:contentDescription="@string/bottomSheet_raiseHand_btn"
-                            android:padding="16dp"
-                            app:srcCompat="@drawable/baseline_raisehand_24" />
-
-                        <TextView
-                            android:id="@+id/textView_raiseHand"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:layout_marginTop="2dp"
-                            android:ellipsize="end"
-                            android:scrollHorizontally="false"
-                            android:singleLine="true"
-                            android:text="@string/bottomSheet_raiseHand_btn"
-                            android:textAlignment="center"
-                            android:textColor="@color/shiroikuma_call_yellow"
-                            android:textSize="11sp" />
-                    </LinearLayout>
-
-                    <!-- Extensions list button -->
-                    <LinearLayout
-                        android:id="@+id/extensions_btn_container"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_rowWeight="1"
-                        android:layout_columnWeight="1"
-                        android:orientation="vertical"
-                        android:padding="5dp">
-
-                        <cx.ring.views.CheckableImageButton
-                            android:id="@+id/call_extensions_btn"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:background="@drawable/call_button_background_checkable"
-                            android:contentDescription="@string/bottomSheet_extensions_btn"
-                            android:padding="16dp"
-                            app:srcCompat="@drawable/baseline_settings_24"
-                            app:tint="@color/shiroikuma_call_icon" />
-
-                        <TextView
-                            android:id="@+id/textView_call_extensions_btn"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:layout_marginTop="2dp"
-                            android:ellipsize="end"
-                            android:scrollHorizontally="false"
-                            android:singleLine="true"
-                            android:text="@string/bottomSheet_extensions_btn"
-                            android:textAlignment="center"
-                            android:textColor="@color/shiroikuma_call_yellow"
-                            android:textSize="11sp" />
-                    </LinearLayout>
-
-                    <!-- shiroikuma: call recording. A NEW slot appended after every existing one —
-                         upstream's phone UI has no recording control at all even though the daemon
-                         API is there, so a recording could not be started from the app. -->
-                    <LinearLayout
-                        android:id="@+id/record_btn_container"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_rowWeight="1"
-                        android:layout_columnWeight="1"
-                        android:orientation="vertical"
-                        android:padding="5dp">
-
-                        <cx.ring.views.CheckableImageButton
-                            android:id="@+id/call_record_btn"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:background="@drawable/call_button_background_checkable"
-                            android:contentDescription="@string/shiroikuma_call_record"
-                            android:padding="16dp"
-                            app:srcCompat="@drawable/ic_call_record_24"
-                            app:tint="@color/shiroikuma_call_icon" />
-
-                        <TextView
-                            android:id="@+id/textView_call_record_btn"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:layout_marginTop="2dp"
-                            android:ellipsize="end"
-                            android:scrollHorizontally="false"
-                            android:singleLine="true"
-                            android:text="@string/shiroikuma_call_record"
-                            android:textAlignment="center"
-                            android:textColor="@color/shiroikuma_call_yellow"
-                            android:textSize="11sp" />
-                    </LinearLayout>
+                <TextView
+                    android:id="@+id/textView_call_extensions_btn"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:scrollHorizontally="false"
+                    android:singleLine="true"
+                    android:text="@string/bottomSheet_extensions_btn"
+                    android:textAlignment="center"
+                    android:textColor="@color/shiroikuma_call_yellow"
+                    android:textSize="11sp" />
+            </LinearLayout>
 
                 </cx.ring.views.CustomGridLayout>
 
-                <!-- Recycler view for participants in call -->
+                <!-- Participants, or the extensions while their button is on. -->
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/conf_control_group"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:nestedScrollingEnabled="true"
+                    android:nestedScrollingEnabled="false"
                     app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/call_parameters_grid"
                     tools:itemCount="2"
-                    tools:listitem="@layout/item_conference_participant"
-                    tools:visibility="gone" />
+                    tools:listitem="@layout/item_conference_participant" />
 
-                <!-- Recycler view for participants in call -->
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+    </FrameLayout>
 
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/extensions_list_container"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:orientation="vertical"
-                    android:visibility="gone"
-                    app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/call_parameters_grid"
-                    tools:itemCount="2"
-                    tools:listitem="@layout/frag_extensions_list_item"
-                    tools:visibility="visible" />
-
-
-            </androidx.constraintlayout.widget.ConstraintLayout>
-        </FrameLayout>
-    </androidx.coordinatorlayout.widget.CoordinatorLayout>
-
-    <!-- 白い熊: the hang-up pill of an outgoing ringing call. It sits AFTER the control sheet so it is
-         drawn above it (the sheet is fixed in this fork and used to cover the pill); filled red with
-         yellow content, and kept out of the pill restyling by its tag. -->
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/call_end_btn"
-        style="@style/Widget.Material3Expressive.Button.ElevatedButton"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginBottom="@dimen/contact_bubble_bottom_margin"
-        android:contentDescription="@string/action_call_hangup"
-        android:stateListAnimator="@animator/button_press_scale"
-        android:tag="sk_keep"
-        android:text="@string/action_call_hangup"
-        android:textColor="@color/sk_role_call_decline_glyph"
-        android:visibility="gone"
-        app:backgroundTint="@color/sk_role_call_decline"
-        app:icon="@drawable/baseline_call_end_24"
-        app:iconTint="@color/sk_role_call_decline_glyph"
-        app:strokeWidth="0dp"
-        app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.Medium"
-        app:rippleColor="@color/call_button_ripple" />
-
-    <com.google.android.material.button.MaterialButtonGroup
-        android:id="@+id/hold_action_row"
-        style="@style/Widget.Material3.MaterialButtonGroup.Connected"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginStart="20dp"
-        android:layout_marginEnd="20dp"
-        android:layout_marginBottom="48dp"
-        android:visibility="gone"
-        tools:visibility="visible">
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/call_hold_end_btn"
-            style="@style/Widget.Material3Expressive.Button.ElevatedButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:contentDescription="@string/action_call_hangup"
-            android:stateListAnimator="@animator/button_press_scale"
-            android:text="@string/action_call_hangup"
-            app:backgroundTint="@color/call_decline"
-            app:icon="@drawable/baseline_call_end_24"
-            app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.Medium"
-            app:rippleColor="@color/call_button_ripple" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/call_resume_btn"
-            style="@style/Widget.Material3Expressive.Button.ElevatedButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:contentDescription="@string/action_call_resume"
-            android:stateListAnimator="@animator/button_press_scale"
-            android:text="@string/action_call_resume"
-            app:backgroundTint="@color/call_accept"
-            app:icon="@drawable/baseline_resume_arrow_24"
-            app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.Medium"
-            app:rippleColor="@color/call_button_ripple" />
-
-    </com.google.android.material.button.MaterialButtonGroup>
-
-    <!-- shiroikuma: running call duration.
-
-         Upstream computes it every second (CallPresenter.updateTime) and writes it into
-         call_status_txt, which lives inside contact_bubble_layout — and initNormalStateDisplay()
-         hides that whole container the moment the call is answered. So the duration was never visible
-         during a call at all. This is a NEW view, a direct child of the root FrameLayout so it needs
-         no constraints and cannot be clipped by the layouts that get swapped around it. -->
+    <!-- The running time (or “on hold”) while the name has given way to video; otherwise it stands
+         in the text of the call screen, once. -->
     <TextView
         android:id="@+id/call_duration_txt"
         android:layout_width="wrap_content"

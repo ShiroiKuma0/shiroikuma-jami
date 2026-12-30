@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 白い熊 fork: the call screen (cx.ring.sk.SkCallScreen) and its rows on the UI page. -->
+<resources>
+    <string name="sk_call_message">Zpráva</string>
+    <string name="sk_call_on_speaker">Na reproduktor</string>
+    <string name="sk_call_on_speaker_desc">Přijme hovor se zapnutým reproduktorem</string>
+    <string name="sk_call_decline">Odmítnout</string>
+    <string name="sk_call_mute">Ztlumit</string>
+    <string name="sk_call_muted">Ztlumeno</string>
+    <string name="sk_call_keypad">Klávesnice</string>
+    <string name="sk_call_hold">Přidržet</string>
+    <string name="sk_call_held">Přidrženo</string>
+    <string name="sk_call_video">Video</string>
+    <string name="sk_call_more">Další</string>
+    <string name="sk_call_end">Ukončit</string>
+    <string name="sk_call_channel_screen">Příchozí hovory na obrazovce hovoru</string>
+    <string name="sk_set_grp_call_screen">Obrazovka hovoru</string>
+    <string name="sk_set_el_call_name">Jméno</string>
+    <string name="sk_set_el_call_number">Identifikátor</string>
+    <string name="sk_set_el_call_status">Stav a délka hovoru</string>
+    <string name="sk_set_el_call_size_decision">Tlačítka Přijmout, Odmítnout a Ukončit</string>
+    <string name="sk_set_el_call_size_control">Tlačítka během hovoru</string>
+    <string name="sk_set_el_call_size_small">Malá tlačítka při vyzvánění</string>
+    <string name="sk_role_label_call_on_glyph">Symbol zapnutého ovládacího prvku</string>
+    <string name="sk_role_label_call_label">Popisky pod tlačítky</string>
+    <string name="sk_role_label_call_ground">Obrazovka hovoru: podklad</string>
+    <string name="sk_role_label_call_name">Obrazovka hovoru: jméno</string>
+    <string name="sk_role_label_call_number">Obrazovka hovoru: identifikátor</string>
+    <string name="sk_role_label_call_origin">Obrazovka hovoru: název aplikace</string>
+    <string name="sk_role_label_call_account">Obrazovka hovoru: účet</string>
+    <string name="sk_role_label_call_status">Obrazovka hovoru: stav a délka hovoru</string>
+    <plurals name="sk_call_conference">
+        <item quantity="one">Konference s %d účastníkem</item>
+        <item quantity="few">Konference se %d účastníky</item>
+        <item quantity="many">Konference s %d účastníka</item>
+        <item quantity="other">Konference s %d účastníky</item>
+    </plurals>
+</resources>

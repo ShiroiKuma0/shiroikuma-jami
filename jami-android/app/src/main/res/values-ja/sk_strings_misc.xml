@@ -76,7 +76,7 @@
     <string name="sk_role_label_bar_icon_details">会話バーのアイコン: 詳細</string>
     <string name="sk_role_label_call_ctrl">操作ボタンの輪と記号</string>
     <string name="sk_role_label_call_ctrl_ground">操作ボタンの背景</string>
-    <string name="sk_role_label_call_ctrl_active">オンにした操作ボタン（消音中・カメラ停止中）</string>
+    <string name="sk_role_label_call_ctrl_active">オンにした操作ボタンの背景</string>
     <string name="sk_role_label_call_accept">応答</string>
     <string name="sk_role_label_call_decline">拒否と通話終了</string>
     <string name="sk_role_label_call_accept_glyph">応答ボタンの受話器</string>

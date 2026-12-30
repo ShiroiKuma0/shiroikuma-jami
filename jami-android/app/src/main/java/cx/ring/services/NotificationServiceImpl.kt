@@ -106,6 +106,8 @@ class NotificationServiceImpl(
     private val silencedCalls: MutableSet<String> = ConcurrentHashMap.newKeySet()
     /** shiroikuma: conference ids whose full-screen incoming-call screen we already raised. */
     private val raisedCallScreens: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    /** shiroikuma: ringing calls whose screen did not come up: these go to the loud channel. */
+    private val bannerCalls: MutableSet<String> = ConcurrentHashMap.newKeySet()
     /** shiroikuma: conference ids whose quiet-call card was shown (once per call; Hide stays hidden). */
     private val quietCards: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private val dataTransferNotifications = ConcurrentHashMap<Int, Notification>()
@@ -174,6 +176,22 @@ class NotificationServiceImpl(
     }
 
     /**
+     * shiroikuma: while we raise the call screen ourselves, the notification stays in the shade
+     * (NOTIF_CHANNEL_INCOMING_CALL_SCREEN) — a banner would only cover the screen's top. Should the
+     * screen not be in front a moment later, the notification is posted again on the loud channel,
+     * which heads up, or opens the screen of a locked phone.
+     */
+    private fun bannerIfNoCallScreen(confId: String) {
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            val conference = synchronized(currentCalls) { currentCalls[confId] } ?: return@postDelayed
+            if (CallActivity.inFront || !conference.isRinging || confId in silencedCalls) return@postDelayed
+            if (!bannerCalls.add(confId)) return@postDelayed
+            Log.w(TAG, "The incoming call screen did not come up, raising the banner")
+            repostCallNotification(conference)
+        }, CALL_SCREEN_WAIT_MS)
+    }
+
+    /**
      * shiroikuma: stops the local alert for a ringing call without refusing it — the caller keeps
      * hearing it ring. The daemon's ringtone is muted directly; the vibration belongs to the
      * notification channel, so the notification is re-posted on the non-vibrating twin channel,
@@ -183,14 +201,19 @@ class NotificationServiceImpl(
         if (!silencedCalls.add(confId)) return
         mCallService.muteRingTone(true)
         val conference = synchronized(currentCalls) { currentCalls[confId] } ?: return
+        repostCallNotification(conference)
+    }
+
+    /** Posts the notification of [conference] again, in place, on the channel it now belongs to. */
+    private fun repostCallNotification(conference: Conference) {
         buildCallNotification(conference)
             .subscribe({ notification ->
                 try {
                     notificationManager.notify(NOTIF_CALL_ID, notification)
                 } catch (e: Exception) {
-                    Log.w(TAG, "Can't re-post the silenced call notification", e)
+                    Log.w(TAG, "Can't re-post the call notification", e)
                 }
-            }, { e -> Log.w(TAG, "Can't build the silenced call notification", e) })
+            }, { e -> Log.w(TAG, "Can't build the call notification again", e) })
     }
 
     private fun quietKey(conference: Conference): String = conference.firstCall?.id ?: conference.id
@@ -283,11 +306,17 @@ class NotificationServiceImpl(
                             .setIsVideo(hasVideo))
                 } else if (conference.isRinging) {
                     if (conference.isIncoming) {
+                        // We raise the call screen ourselves (startIncomingCallScreen): no banner over it.
+                        val ownScreen = !quiet && callClass == CallActivity::class.java
+                            && Settings.canDrawOverlays(mContext) && conference.id !in bannerCalls
                         messageNotificationBuilder = NotificationCompat.Builder(mContext,
                             // A quiet call sits in the shade on a low channel, so that it neither
                             // heads up over its card nor launches the full-screen intent. Without
                             // the right to draw the card, the heads-up is the card.
                             if (quiet && QuietCallCard.canShow(mContext)) NOTIF_CHANNEL_INCOMING_CALL_QUIET
+                            else if (ownScreen) {
+                                if (silenced) NOTIF_CHANNEL_INCOMING_CALL_QUIET else NOTIF_CHANNEL_INCOMING_CALL_SCREEN
+                            }
                             else if (silenced || quiet) NOTIF_CHANNEL_INCOMING_CALL_SILENT
                             else NOTIF_CHANNEL_INCOMING_CALL)
                         messageNotificationBuilder.setContentTitle(mContext.getString(R.string.notif_incoming_call_title, contact.displayName))
@@ -490,6 +519,7 @@ class NotificationServiceImpl(
         if (remove) {
             silencedCalls.remove(id)
             raisedCallScreens.remove(id)
+            bannerCalls.remove(id)
             QuietCall.forget(quietKey(conference))
             QuietCallCard.hide(mContext, id)
         } else if (conference.isRinging && conference.isIncoming) {
@@ -500,7 +530,10 @@ class NotificationServiceImpl(
                 if (quiet) {
                     mCallService.muteRingTone(true)
                     QuietCall.vibrateOnce(mContext)
-                } else startIncomingCallScreen(id)
+                } else {
+                    startIncomingCallScreen(id)
+                    bannerIfNoCallScreen(id)
+                }
             }
         } else {
             QuietCallCard.hide(mContext, id)
@@ -1482,6 +1515,10 @@ class NotificationServiceImpl(
         private const val NOTIF_CHANNEL_INCOMING_CALL_SILENT = "incoming_call2_silent"
         /** shiroikuma: an incoming call while another app's call is up — in the shade only. */
         private const val NOTIF_CHANNEL_INCOMING_CALL_QUIET = "incoming_call2_quiet"
+        /** shiroikuma: an incoming call whose screen we raise ourselves — it vibrates like the loud
+         *  channel, which is what makes the phone buzz, but it never heads up. */
+        private const val NOTIF_CHANNEL_INCOMING_CALL_SCREEN = "incoming_call2_screen"
+        private const val CALL_SCREEN_WAIT_MS = 1500L
         private const val NOTIF_CHANNEL_MESSAGE = "messages"
         private const val NOTIF_CHANNEL_PROTECTED = "protected"
         private const val NOTIF_CHANNEL_REQUEST = "requests"
@@ -1520,6 +1557,20 @@ class NotificationServiceImpl(
                 NOTIF_CHANNEL_INCOMING_CALL,
                 context.getString(R.string.notif_channel_incoming_calls),
                 NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                group = NOTIF_CALL_GROUP
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                setSound(null, null)
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 1000, 1000)
+            })
+
+            // shiroikuma: the call screen is raised by us — default importance vibrates but shows no
+            // banner; low would not vibrate, and nothing else in the app does.
+            notificationManager.createNotificationChannel(NotificationChannel(
+                NOTIF_CHANNEL_INCOMING_CALL_SCREEN,
+                context.getString(R.string.sk_call_channel_screen),
+                NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
                 group = NOTIF_CALL_GROUP
                 lockscreenVisibility = Notification.VISIBILITY_PUBLIC

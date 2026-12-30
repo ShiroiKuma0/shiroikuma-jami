@@ -103,6 +103,13 @@ class FontsSettingsFragment : Fragment() {
                 ColorRole(getString(R.string.sk_set_c_text), ColorPrefs.CALL_TEXT),
                 ColorRole(getString(R.string.sk_set_c_pill_fill), ColorPrefs.CALL_FILL),
                 ColorRole(getString(R.string.sk_set_c_pill_border), ColorPrefs.CALL_BORDER))))),
+        Group("Call screen", getString(R.string.sk_set_grp_call_screen), listOf(
+            Element(getString(R.string.sk_set_el_call_name), FontPrefs.CALL_NAME, listOf(ColorRole(getString(R.string.sk_set_c_color), SkRole.CALL_NAME.key))),
+            Element(getString(R.string.sk_set_el_call_number), FontPrefs.CALL_NUMBER, listOf(ColorRole(getString(R.string.sk_set_c_color), SkRole.CALL_NUMBER.key))),
+            Element(getString(R.string.sk_set_el_call_status), FontPrefs.CALL_STATUS, listOf(ColorRole(getString(R.string.sk_set_c_color), SkRole.CALL_STATUS.key))),
+            callSize(R.string.sk_set_el_call_size_decision, FontPrefs.CALL_SIZE_DECISION),
+            callSize(R.string.sk_set_el_call_size_control, FontPrefs.CALL_SIZE_CONTROL),
+            callSize(R.string.sk_set_el_call_size_small, FontPrefs.CALL_SIZE_SMALL))),
         Group("Invitations", getString(R.string.sk_set_grp_invitations), listOf(
             Element(getString(R.string.sk_set_el_invite_card), null, listOf(
                 ColorRole(getString(R.string.sk_set_c_text), ColorPrefs.INVITE_TEXT),
@@ -167,6 +174,10 @@ class FontsSettingsFragment : Fragment() {
                 ColorRole(getString(R.string.sk_set_c_glyph_ring), ColorPrefs.SHORTCUT_ICON),
                 ColorRole(getString(R.string.sk_set_c_glyph_outline), ColorPrefs.SHORTCUT_FILL))))),
     ) }
+
+    private fun callSize(label: Int, key: String) = Element(getString(label), null, emptyList(),
+        ScaleRole(getString(R.string.sk_set_scale_of_default),
+            { c -> FontPrefs.getCallSizePct(c, key) }, { c, v -> FontPrefs.setCallSizePct(c, key, v) }, 70, 130))
 
     // Every colour of this page is a role (black-yellow theme: nothing hard-coded).
     private val yellow: Int get() = skColor(SkRole.TEXT)
@@ -1989,6 +2000,7 @@ class FontsSettingsFragment : Fragment() {
             "Conversation" to (SkGlyph.MESSAGE to SkRole.SECTION_BASE),
             "Message menu" to (SkGlyph.LIST to SkRole.SECTION_REACH),
             "Call events" to (SkGlyph.CLOCK to SkRole.SECTION_BASE),
+            "Call screen" to (SkGlyph.PHONE to SkRole.SECTION_CONTROLS),
             "Invitations" to (SkGlyph.IMPORT to SkRole.SECTION_REACH),
             "Top bar" to (SkGlyph.SPLIT to SkRole.SECTION_FRAME),
             "Settings" to (SkGlyph.GEAR to SkRole.SECTION_BASE),
@@ -2021,7 +2033,7 @@ class FontsSettingsFragment : Fragment() {
          *  colour; keep that when a section is added. */
         val DEFAULT_ORDER = listOf(
             "language", "exim", "recovery", "decline", "diag",
-            "g:Default", "g:Chat list", "g:Conversation", "g:Message menu", "g:Call events",
+            "g:Default", "g:Chat list", "g:Conversation", "g:Message menu", "g:Call events", "g:Call screen",
             "g:Invitations", "g:Top bar", "g:Settings", "g:Account list", "g:Presence dots (chat list)",
             "g:Flashes (toasts)", "g:Status & indicators", "g:Connectivity help page",
             "g:Connection monitor", "g:Launcher shortcuts",

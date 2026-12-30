@@ -58,11 +58,26 @@ object QuietCallCard {
                     setPadding(dp(16f), dp(12f), dp(16f), dp(12f))
                     setOnClickListener(act(onOpen))
                 }
+                // Which app the call is in: the launcher icon, in its own colours, and the name.
+                root.addView(LinearLayout(app).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    addView(android.widget.ImageView(app).apply {
+                        setImageDrawable(app.packageManager.getApplicationIcon(app.packageName))
+                    }, LinearLayout.LayoutParams(dp(22f), dp(22f)))
+                    addView(TextView(app).apply {
+                        text = app.applicationInfo.loadLabel(app.packageManager)
+                        textSize = 15f
+                        typeface = Typeface.DEFAULT_BOLD
+                        maxLines = 1
+                        setTextColor(skColor(SkRole.CALL_ORIGIN))
+                    }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(8f) })
+                })
                 root.addView(TextView(app).apply {
                     text = app.getString(R.string.notif_incoming_call)
                     textSize = 13f
                     setTextColor(skColor(SkRole.TEXT_SECONDARY))
-                })
+                }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(4f) })
                 root.addView(TextView(app).apply {
                     text = caller
                     textSize = 19f

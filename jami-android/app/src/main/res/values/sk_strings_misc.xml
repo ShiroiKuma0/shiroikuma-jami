@@ -84,7 +84,7 @@
     <string name="sk_role_label_bar_icon_details">Conversation bar icon: details</string>
     <string name="sk_role_label_call_ctrl">Control ring and glyph</string>
     <string name="sk_role_label_call_ctrl_ground">Control ground</string>
-    <string name="sk_role_label_call_ctrl_active">Control switched on (muted, camera off)</string>
+    <string name="sk_role_label_call_ctrl_active">Ground of a control that is on</string>
     <string name="sk_role_label_call_accept">Answer</string>
     <string name="sk_role_label_call_decline">Decline and hang up</string>
     <string name="sk_role_label_call_accept_glyph">Phone on the answer button</string>

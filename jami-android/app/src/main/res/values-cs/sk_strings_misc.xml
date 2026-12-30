@@ -82,7 +82,7 @@
     <string name="sk_role_label_bar_icon_details">Ikona lišty konverzace: podrobnosti</string>
     <string name="sk_role_label_call_ctrl">Prstenec a symbol ovládacího prvku</string>
     <string name="sk_role_label_call_ctrl_ground">Podklad ovládacího prvku</string>
-    <string name="sk_role_label_call_ctrl_active">Zapnutý ovládací prvek (ztlumeno, kamera vypnutá)</string>
+    <string name="sk_role_label_call_ctrl_active">Podklad zapnutého ovládacího prvku</string>
     <string name="sk_role_label_call_accept">Přijmout</string>
     <string name="sk_role_label_call_decline">Odmítnout a zavěsit</string>
     <string name="sk_role_label_call_accept_glyph">Sluchátko na tlačítku pro přijetí</string>

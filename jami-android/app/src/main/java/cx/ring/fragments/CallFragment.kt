@@ -32,7 +32,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
-import android.content.res.Configuration
 import android.graphics.*
 import android.graphics.drawable.Icon
 import android.media.projection.MediaProjection
@@ -45,7 +44,6 @@ import android.text.TextWatcher
 import android.util.Log
 import android.util.Rational
 import android.view.*
-import android.view.accessibility.AccessibilityManager
 import android.view.TextureView.SurfaceTextureListener
 import android.view.animation.AlphaAnimation
 import android.view.animation.Animation
@@ -59,6 +57,7 @@ import android.widget.RelativeLayout
 import android.widget.Toast
 import cx.ring.utils.Flash
 import cx.ring.utils.DeclineMessagesPrefs
+import cx.ring.utils.FontPrefs
 import cx.ring.utils.DialogTheme
 import cx.ring.utils.showThemed
 import androidx.activity.result.contract.ActivityResultContracts
@@ -66,7 +65,6 @@ import androidx.annotation.RequiresApi
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.annotation.StringRes
 import androidx.core.view.*
-import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import cx.ring.R
 import cx.ring.adapters.ConfParticipantAdapter
@@ -143,12 +141,19 @@ class CallFragment : BaseSupportFragment<CallPresenter, CallView>(), CallView,
     @Inject
     lateinit var mDeviceRuntimeService: DeviceRuntimeService
     private val mCompositeDisposable = CompositeDisposable()
-    private var bottomSheetParams: BottomSheetBehavior<View>? = null
-    /** shiroikuma: true while an OUTGOING call is still ringing. The options sheet (which carries the
-     *  audio-output/"Earpiece" toggle) is normally gated on the call being ANSWERED, so the ringback
-     *  could only ever play in the earpiece. Keeping it available during outgoing ringing lets the
-     *  speaker be selected before the other side picks up. */
+    /** shiroikuma: true while an OUTGOING call is still ringing: Mute, Speaker and More are there
+     *  already, so that the loudspeaker can be chosen before the other side picks up. */
     private var outgoingRinging = false
+    /** shiroikuma: the call is answered (held included). */
+    private var answered = false
+    /** shiroikuma: more than two parties, or a group call: the tiles take the picture's place. */
+    private var isGroupCall = false
+    /** shiroikuma: what the call is doing, and how long it has run — shown on one line, once. */
+    private var statusText: String? = null
+    private var timeText: String? = null
+    private var blockDialog: androidx.appcompat.app.AlertDialog? = null
+    @Inject
+    lateinit var mAccountService: net.jami.services.AccountService
     /** shiroikuma: set by a speaker-call launcher shortcut ([KEY_WANT_SPEAKER]) — route the call to
      *  the loudspeaker as soon as the audio state offers it. A one-shot latch: it is cleared the
      *  moment the selection is issued, so the speaker button stays a free toggle afterwards. */
@@ -215,33 +220,28 @@ class CallFragment : BaseSupportFragment<CallPresenter, CallView>(), CallView,
                 b.callRefuseBtn.setOnClickListener { refuseClicked() }
                 b.callSilenceBtn.setOnClickListener { silenceClicked() }   // shiroikuma
                 b.callDeclineMsgBtn.setOnClickListener { openDeclinePicker() }   // shiroikuma
-                b.callEndBtn.setOnClickListener { refuseClicked() }
-                b.callHngUpBtn.setOnClickListener { hangupClicked() }
-                b.callHngUpBtn.imageTintList = android.content.res.ColorStateList.valueOf(cx.ring.sk.skColor(cx.ring.sk.SkRole.CALL_DECLINE_GLYPH))
+                b.callOnSpeakerBtn.setOnClickListener { answerOnSpeakerClicked() }   // shiroikuma
+                b.callBlockBtn.setOnClickListener { blockClicked() }   // shiroikuma
+                b.callEndBtn.setOnClickListener { if (answered) hangupClicked() else refuseClicked() }
                 b.callSpeakerBtn.setOnClickListener { speakerClicked() }
                 b.callAudioMuteBtn.setOnClickListener { audioMuteClicked() }   // shiroikuma
                 b.callAudioBtBtn.setOnClickListener { audioBluetoothClicked() }   // shiroikuma
                 b.callMicBtn.setOnClickListener { micClicked() }
                 b.callRecordBtn.setOnClickListener { recordClicked() }   // shiroikuma
                 b.callVideocamBtn.setOnClickListener { switchCamera() }
-                b.callSharescreenBtn.setOnClickListener { shareScreenClicked() }
-                b.addParticipantBtn.setOnClickListener { addParticipantClicked() }
+                b.callSharescreenBtn.setOnClickListener { closeMore(); shareScreenClicked() }
+                b.addParticipantBtn.setOnClickListener { closeMore(); addParticipantClicked() }
                 b.callDialpadBtn.setOnClickListener { displayDialPadKeyboard() }
+                b.callHoldBtn.setOnClickListener { holdClicked() }   // shiroikuma
+                b.callMoreBtn.setOnClickListener { openMore() }   // shiroikuma
+                b.callMoreCatcher.setOnClickListener { closeMore() }
                 b.callRaiseHandBtn.setOnClickListener { raiseHandClicked() }
                 b.callExtensionsBtn.setOnClickListener { extensionsButtonClicked() }
                 b.callCameraFlipBtn.setOnClickListener { cameraFlip() }
-                b.callResumeBtn.setOnClickListener { presenter.resumeCallFromHold() }
-                b.callHoldEndBtn.setOnClickListener { refuseClicked() }
-                setToggleDescription(
-                    b.callMicBtn,
-                    R.string.action_call_mic_mute,
-                    R.string.action_call_mic_unmute
-                )
-                setToggleDescription(
-                    b.callVideocamBtn,
-                    R.string.action_call_camera_off,
-                    R.string.action_call_camera_on
-                )
+                b.callSilenceBtn.setDescription(R.string.sk_call_silence_desc)
+                b.callDeclineMsgBtn.setDescription(R.string.sk_decline_msg_desc)
+                b.callOnSpeakerBtn.setDescription(R.string.sk_call_on_speaker_desc)
+                dressCallScreen(b)
                 setToggleDescription(
                     b.callSharescreenBtn,
                     R.string.screen_share_btn_description,
@@ -257,7 +257,6 @@ class CallFragment : BaseSupportFragment<CallPresenter, CallView>(), CallView,
                     R.string.action_call_show_extensions,
                     R.string.action_call_show_participants
                 )
-                bottomSheetParams = binding?.callOptionsBottomSheet?.let { BottomSheetBehavior.from(it) }
             }.root
     }
 
@@ -335,38 +334,25 @@ class CallFragment : BaseSupportFragment<CallPresenter, CallView>(), CallView,
                 acquire()
         }
 
+        val controlsPadding = binding?.skControls?.paddingBottom ?: 0
         ViewCompat.setOnApplyWindowInsetsListener(view) { _, insets ->
-            setBottomSheet(insets)
+            // Whether shown or not: the bars hide after a few seconds, the buttons must not move then.
+            val bars = insets.getInsetsIgnoringVisibility(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            binding?.apply {
+                skCallScreen.setTopInset(bars.top)
+                skControls.updatePadding(bottom = bars.bottom + controlsPadding)
+                callRelativeLayoutButtons.updatePadding(top = bars.top)
+                callMorePanel.updatePadding(bottom = bars.bottom)
+            }
             insets
         }
 
         binding?.let { binding ->
-            val topPaddingOffset =
-                resources.getDimensionPixelSize(R.dimen.contact_bubble_top_padding)
-            val bottomMarginOffset =
-                resources.getDimensionPixelSize(R.dimen.contact_bubble_bottom_margin)
-
-            ViewCompat.setOnApplyWindowInsetsListener(
-                binding.contactBubbleLayout
-            ) { _, windowInsets ->
-                val insets = windowInsets.getInsets(
-                    WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-                )
-
-                val topPadding = insets.top + topPaddingOffset
-                val bottomMarginValue = insets.bottom + bottomMarginOffset
-
-                with(binding) {
-                    callContactInfoContainer.updatePadding(top = topPadding)
-                    listOf(callBtnRow, callEndBtn).forEach { button ->
-                        button.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                            bottomMargin = bottomMarginValue
-                        }
-                    }
-                }
-                windowInsets
+            binding.skCallScreen.onArranged = { renderStatus() }
+            binding.participantOverlayContainer.onVideoChanged = {
+                view.post { arrangePicture() }
             }
-
             binding.participantOverlayContainer.layoutTransition?.apply {
                 disableTransitionType(LayoutTransition.CHANGE_DISAPPEARING)
                 disableTransitionType(LayoutTransition.CHANGE_APPEARING)
@@ -402,8 +388,8 @@ class CallFragment : BaseSupportFragment<CallPresenter, CallView>(), CallView,
                 }
             }.apply { if (canDetectOrientation()) enable() }
 
-            binding.callSpeakerBtn.isChecked = presenter.isSpeakerphoneOn()
-            binding.callMicBtn.isChecked = presenter.isMicrophoneMuted
+            binding.callSpeakerBtn.isOn = presenter.isSpeakerphoneOn()
+            renderMic(presenter.isMicrophoneMuted)
 
             binding.extensionPreviewSurface.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
                 configureTransform(binding.previewSurface, mPreviewSurfaceWidth, mPreviewSurfaceHeight)
@@ -513,18 +499,17 @@ class CallFragment : BaseSupportFragment<CallPresenter, CallView>(), CallView,
                 with(binding) {
                     if (!isVideoMode) {
                         callModeToggleBtn.setIconResource(R.drawable.videocam_24px)
-                        callModeToggleBtn.contentDescription = getString(R.string.switch_to_audio)
                         callModeToggleBtn.text = getString(R.string.switch_to_audio)
-                        callAcceptBtn.contentDescription = getString(R.string.action_call_accept_video)
+                        callAcceptBtn.setDescription(R.string.action_call_accept_video)
                         fullscreenCameraPreview.visibility = View.VISIBLE
                     } else {
                         callModeToggleBtn.setIconResource(R.drawable.videocam_off_24px)
-                        callModeToggleBtn.contentDescription = getString(R.string.switch_to_video)
                         callModeToggleBtn.text = getString(R.string.switch_to_video)
-                        callAcceptBtn.contentDescription = getString(R.string.action_call_accept_audio)
+                        callAcceptBtn.setDescription(R.string.action_call_accept_audio)
                         fullscreenCameraPreview.visibility = View.GONE
                     }
                 }
+                arrangePicture()
                 isVideoMode = !isVideoMode
             }
 
@@ -605,8 +590,7 @@ class CallFragment : BaseSupportFragment<CallPresenter, CallView>(), CallView,
         val context = requireContext()
         if (!context.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE))
             return
-        val binding = binding ?: return
-        if (binding.participantOverlayContainer.visibility != View.VISIBLE)
+        if (!answered)
             return
         try {
             requireActivity().enterPictureInPictureMode(PictureInPictureParams.Builder()
@@ -648,20 +632,15 @@ class CallFragment : BaseSupportFragment<CallPresenter, CallView>(), CallView,
             // Hide UI elements not related to PIP mode.
             binding.callRelativeLayoutSurfaces.isVisible = false
             binding.callRelativeLayoutButtons.isVisible = false
-            binding.callCoordinatorOptionContainer.isVisible = false
-            binding.holdActionRow.isVisible = false
-            binding.callOnHoldBanner.isVisible = false
-
+            closeMore()
         } else {
             mBackstackLost = true
             // Show normal UI elements.
             binding.callRelativeLayoutSurfaces.isVisible = true
             binding.callRelativeLayoutButtons.isVisible = true
-            binding.callCoordinatorOptionContainer.isVisible = true
-            binding.holdActionRow.isVisible = isOnHold
-            binding.callOnHoldBanner.isVisible = isOnHold
-
         }
+        binding.skCallScreen.setFullVideo(isInPictureInPictureMode)
+        renderStatus()
     }
 
     private val listener: SurfaceTextureListener = object : SurfaceTextureListener {
@@ -927,7 +906,6 @@ class CallFragment : BaseSupportFragment<CallPresenter, CallView>(), CallView,
         val videoGranted = mDeviceRuntimeService.hasVideoPermission()
         if (!videoGranted) {
             cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
-            binding!!.callVideocamBtn.isChecked = true
             return
         }
         presenter.switchOnOffCamera()
@@ -974,12 +952,57 @@ class CallFragment : BaseSupportFragment<CallPresenter, CallView>(), CallView,
                 duration >= 3600 -> String.format("%d:%02d:%02d", duration / 3600, duration % 3600 / 60, duration % 60)
                 else -> String.format("%d:%02d", duration / 60, duration % 60)
             }
-            binding.callStatusTxt.text = text
-            // The status text above sits inside contact_bubble_layout, which initNormalStateDisplay()
-            // hides as soon as the call is answered — so it is invisible for the whole call. Drive the
-            // standalone yellow duration view as well; it is a root-level child and always on screen.
-            binding.callDurationTxt.text = text
-            binding.callDurationTxt.isVisible = text != null
+            if (timeText != text) {
+                timeText = text
+                renderStatus()
+            }
+        }
+    }
+
+    /**
+     * shiroikuma: one line says what the call is doing, or how long it has run. It stands under the
+     * name; only where the name has given way to video does the pill at the top carry it.
+     */
+    private fun renderStatus() {
+        val binding = binding ?: return
+        val text = if (isOnHold) getString(R.string.sk_call_held) else (timeText ?: statusText).orEmpty()
+        if (binding.callStatusTxt.text.toString() != text) binding.callStatusTxt.text = text
+        if (binding.callDurationTxt.text.toString() != text) binding.callDurationTxt.text = text
+        binding.callDurationTxt.isVisible = text.isNotEmpty() && !isInPIP && binding.skCallScreen.textHidden
+    }
+
+    /** shiroikuma: fonts, and the line that names the app the call is in. */
+    private fun dressCallScreen(b: FragCallBinding) {
+        val c = b.root.context
+        cx.ring.sk.SkCallLook.font(b.contactBubbleTxt, FontPrefs.CALL_NAME, 36f, 700)
+        cx.ring.sk.SkCallLook.font(b.contactBubbleNumTxt, FontPrefs.CALL_NUMBER, 22f, 0)
+        cx.ring.sk.SkCallLook.font(b.callStatusTxt, FontPrefs.CALL_STATUS, 22f, 700)
+        b.skOriginIcon.setImageDrawable(c.packageManager.getApplicationIcon(c.packageName))
+        b.skOriginName.text = c.applicationInfo.loadLabel(c.packageManager)
+    }
+
+    /**
+     * shiroikuma: what fills the picture's place — the other party's poster, the participants' tiles
+     * (video, or a group call), or our own camera before a video call is answered. The tiles stay
+     * laid out under a poster: that is how they learn that video has arrived.
+     */
+    private fun arrangePicture() {
+        val binding = binding ?: return
+        val tiles = answered && (isGroupCall || isChooseExtensionMode || binding.participantOverlayContainer.hasVideo)
+        binding.participantOverlayContainer.visibility =
+            if (!answered) View.GONE else if (tiles) View.VISIBLE else View.INVISIBLE
+        binding.skCallScreen.setPictureHidden(!answered && binding.fullscreenCameraPreview.isVisible)
+    }
+
+    /** shiroikuma: the account a call runs on — its name, and its registered name where that differs. */
+    private fun accountLabel(accountId: String): String {
+        val account = mAccountService.getAccount(accountId) ?: return ""
+        val alias = account.alias.orEmpty()
+        val registered = account.registeredName
+        return when {
+            alias.isBlank() -> registered.ifEmpty { account.displayUsername.orEmpty() }
+            registered.isEmpty() || registered == alias -> alias
+            else -> "$alias · $registered"
         }
     }
 
@@ -1010,24 +1033,34 @@ class CallFragment : BaseSupportFragment<CallPresenter, CallView>(), CallView,
         }
 
         if (participantInfo.isNotEmpty()) {
-            val username = if (participantInfo.size > 1)
-                "Conference with ${participantInfo.size} people"
-            else participantInfo[0].contact.displayName
-            val displayName = if (participantInfo.size > 1) null else participantInfo[0].contact.displayName
-            val hasProfileName = displayName != null && !displayName.contentEquals(username)
-            if (hasProfileName) {
-                binding.contactBubbleNumTxt.visibility = View.VISIBLE
-                binding.contactBubbleTxt.text = displayName
-                binding.contactBubbleNumTxt.text = username
-            } else {
-                binding.contactBubbleNumTxt.visibility = View.GONE
-                binding.contactBubbleTxt.text = username
+            val contact = participantInfo[0].contact
+            val name = contact.displayName
+            isGroupCall = conf.isConference || mConferenceMode
+            binding.contactBubbleTxt.text = if (mConferenceMode)
+                resources.getQuantityString(R.plurals.sk_call_conference, participantInfo.size, participantInfo.size)
+            else name
+            // The name service's name; under that very name the identifier itself.
+            val identifier = when {
+                mConferenceMode -> ""
+                contact.displayUri != name -> contact.displayUri
+                contact.registeredName != null -> contact.contact.uri.rawRingId
+                else -> ""
+            }
+            binding.contactBubbleNumTxt.text = identifier
+            binding.contactBubbleNumTxt.isVisible = identifier.isNotEmpty()
+            binding.skCallAccount.text = accountLabel(conf.accountId)
+            binding.skCallAccount.isVisible = binding.skCallAccount.text.isNotEmpty()
+            val photo = if (isGroupCall) null else contact.profile.avatar as? Bitmap
+            if ((binding.skPoster.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap !== photo) {
+                binding.skPoster.setImageBitmap(photo)
+                binding.skCallScreen.requestLayout()
             }
             binding.contactBubble.setAvatar(AvatarDrawable.Builder()
-                .withContact(participantInfo[0].contact)
+                .withContact(contact)
                 .withCircleCrop(true)
                 .withPresence(false)
                 .build(requireActivity()))
+            arrangePicture()
             generateParticipantOverlay(participantInfo)
             presenter.prepareBottomSheetButtonsStatus()
         }
@@ -1054,10 +1087,8 @@ class CallFragment : BaseSupportFragment<CallPresenter, CallView>(), CallView,
                 confAdapter = this
                 binding.confControlGroup.adapter = this
             }
-        binding.root.post { setBottomSheet() }
-
         if(callMediaHandlers == null)
-            callMediaHandlers = ExtensionUtils.getInstalledExtensions(binding.extensionsListContainer.context)
+            callMediaHandlers = ExtensionUtils.getInstalledExtensions(binding.root.context)
                     .filter { !it.handlerId.isNullOrEmpty() }
         extensionsAdapter = ExtensionsAdapter(
             mList = callMediaHandlers!!,
@@ -1086,7 +1117,6 @@ class CallFragment : BaseSupportFragment<CallPresenter, CallView>(), CallView,
             },
             accountId = if (participantInfo.isNotEmpty()) participantInfo[0].call?.account else null
         )
-        binding.extensionsListContainer.adapter = extensionsAdapter
     }
 
     private fun generateParticipantOverlay(participantsInfo: List<ParticipantInfo>) {
@@ -1126,9 +1156,10 @@ class CallFragment : BaseSupportFragment<CallPresenter, CallView>(), CallView,
         // call whose channel to the other device is not open yet: the daemon reports nothing until
         // it is, and with a phone in doze that takes as long as the waking. Stock showed an empty
         // line there, which reads as a dead call (2026-11-29).
-        binding!!.callStatusTxt.setText(
+        statusText = getString(
             if (callState == CallStatus.NONE) R.string.sk_call_waiting_device
             else callStateToHumanState(callState))
+        renderStatus()
     }
 
     /** Receive data from the presenter in order to display valid button to the user */
@@ -1146,182 +1177,112 @@ class CallFragment : BaseSupportFragment<CallPresenter, CallView>(), CallView,
         binding?.apply {
             extensionsBtnContainer.isVisible = showExtensionBtn
             raiseHandBtnContainer.isVisible = mConferenceMode
-            callDialpadBtn.isClickable = canDial
-            dialpadBtnContainer.isVisible = canDial
-
-            callVideocamBtn.apply {
-                // shiroikuma: checked = camera ON → filled yellow + black plain-camera icon (the
-                // app-wide "active" look, like Speaker); unchecked = camera OFF → outlined + yellow
-                // crossed-camera icon (the slash tints yellow with the icon). Was reversed.
-                isChecked = hasActiveCameraVideo
-                setImageResource(if (isChecked) R.drawable.baseline_videocam_on_24 else R.drawable.baseline_videocam_off_24)
-            }
+            callDialpadBtn.isEnabled = canDial && !isOnHold
+            callVideocamBtn.isOn = hasActiveCameraVideo
+            callVideocamBtn.isEnabled = !isOnHold
+            callVideocamBtn.setDescription(
+                if (hasActiveCameraVideo) R.string.action_call_camera_off else R.string.action_call_camera_on)
             callCameraFlipBtn.apply {
                 isEnabled = hasActiveCameraVideo
                 setImageResource(if (hasMultipleCamera && hasActiveCameraVideo) R.drawable.baseline_flip_camera_24 else R.drawable.baseline_flip_camera_24_off)
             }
             callSharescreenBtn.isChecked = hasActiveScreenShare
-            callMicBtn.isChecked = isMicrophoneMuted
+            renderMic(isMicrophoneMuted)
             // shiroikuma: read the record state back from the daemon, so a sheet rebind mid-call
             // cannot leave the button showing "not recording" while a recording is still running.
             callRecordBtn.isChecked = presenter.isCallRecording
         }
     }
 
+    /** shiroikuma: a held call keeps its screen: Hold is on and the status line says so. */
     override fun displayHoldOverlay(show: Boolean) {
         isOnHold = show
         binding?.apply {
-            holdActionRow.isVisible = show && !isInPIP
-            callOnHoldBanner.isVisible = show && !isInPIP
-            if (show) callOptionsBottomSheet.isVisible = false
+            callHoldBtn.isOn = show
+            callHoldBtn.setLabel(if (show) R.string.action_call_resume else R.string.sk_call_hold)
+            callDialpadBtn.isEnabled = !show
+            callVideocamBtn.isEnabled = !show
         }
+        renderStatus()
     }
 
-    /**
-     * Set bottom sheet, define height for each state (Expanded/Half-expanded/Collapsed) based on current Display metrics (density & size)
-     */
-    private fun setBottomSheet(newInset: WindowInsetsCompat? = null) {
+    private fun holdClicked() {
+        if (isOnHold) presenter.resumeCallFromHold() else presenter.holdCall()
+    }
+
+    /** shiroikuma: the rarely used controls, in a panel over the screen — no wider than one hand. */
+    private fun openMore() {
         val binding = binding ?: return
-        val bsView = binding.callOptionsBottomSheet
-        val bsHeight = binding.constraintBsContainer.height
-        if (isInPIP || !bsView.isVisible) return
-
-        val dm = resources.displayMetrics
-        val density = dm.density
-        val screenHeight = binding.callCoordinatorOptionContainer.height
-        val gridViewHeight = binding.callParametersGrid.height
-        val land = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-
-        // define bottomsheet width based on screen orientation
-        val bsViewParam = bsView.layoutParams
-        bsViewParam.width = if (land) getBottomSheetMaxWidth(dm.widthPixels, density) else -1
-        bsView.layoutParams = bsViewParam
-
-        val inset = newInset ?: ViewCompat.getRootWindowInsets(requireView()) ?: return
-        val bottomInsets = inset.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.navigationBars()).bottom
-        val topInsets = inset.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars()).top
-
-        val desiredPeekHeight = if (land) (10f * density) + (gridViewHeight / 2f) else (10f * density) + (gridViewHeight / 2f) + bottomInsets
-        val halfRatio = ((10f * density) + gridViewHeight + bottomInsets) / screenHeight
-
-        val fullyExpandedOffset = if (screenHeight <= bsHeight + bottomInsets)
-                (50 * density).toInt()
-        else
-                (screenHeight - bsHeight - bottomInsets)
-
-        binding.callCoordinatorOptionContainer.updatePadding(bottom = if (land) 0 else bottomInsets)
-        binding.callOptionsBottomSheet.updatePadding(bottom = if (land) (topInsets - (5 * density)).toInt() else bottomInsets)
-
-        bottomSheetParams?.apply {
-            expandedOffset = fullyExpandedOffset
-            halfExpandedRatio = if (halfRatio <= 0 || halfRatio >= 1) 0.4f else halfRatio
-            peekHeight = desiredPeekHeight.toInt()
-            saveFlags = BottomSheetBehavior.SAVE_PEEK_HEIGHT
-            // shiroikuma: always open FULL and stay there. Upstream only expanded for TalkBack and
-            // otherwise left it at a peek of half the grid — which hid the second row, and (while an
-            // outgoing call was still ringing) computed a peek of ~0 because the grid had never been
-            // laid out, so the sheet was effectively invisible. Not hideable, so a drag can't lose it.
-            isHideable = false
-            state = BottomSheetBehavior.STATE_EXPANDED
+        val width = binding.root.width
+        val wide = resources.displayMetrics.density * 600
+        binding.callMorePanel.updateLayoutParams {
+            this.width = if (width >= wide) (resources.displayMetrics.density * 420).toInt()
+                else ViewGroup.LayoutParams.MATCH_PARENT
         }
+        binding.callMoreCatcher.isVisible = true
     }
 
-    private val isTalkBackActive: Boolean
-        get() {
-            val am = requireContext().getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
-            return am?.isTouchExplorationEnabled == true
-        }
-
-    /** shiroikuma: the control toolbar is FIXED — it never auto-hides. The `display` flag (driven by
-     *  the screen-tap UI-visibility toggle) is deliberately ignored; the sheet is shown whenever there
-     *  is a call to control, and only the on-hold overlay takes it away. */
-    private fun displayBottomSheet(display: Boolean) {
-        val binding = binding ?: return
-        binding.callOptionsBottomSheet.isVisible =
-            (presenter.mOnGoingCall == true || outgoingRinging) && !binding.holdActionRow.isVisible
+    /** @return true when the panel was open. */
+    fun closeMore(): Boolean {
+        val catcher = binding?.callMoreCatcher ?: return false
+        val open = catcher.isVisible
+        catcher.isVisible = false
+        return open
     }
 
-    override fun resetBottomSheetState() {
-        bottomSheetParams?.let { bs ->
-            bs.isHideable = false
-            // shiroikuma: always reset to FULLY EXPANDED — upstream reset to COLLAPSED (a one-row
-            // peek), which is what snapped the sheet back down after it was pulled up.
-            bs.state = BottomSheetBehavior.STATE_EXPANDED
-        }
-    }
-
-    enum class BottomSheetAnimation {
-        UP, DOWN
-    }
-
-    fun moveBottomSheet(movement: BottomSheetAnimation) {
-        val binding = binding ?: return
-        when (movement) {
-            BottomSheetAnimation.UP -> {
-                binding.callCoordinatorOptionContainer.let {
-                    if (it.isVisible) {
-                        it.animate()
-                            .translationY(0f)
-                            .alpha(1.0f)
-                            .setListener(null)
-                    }
-                }
-                displayBottomSheet(true)
-                setBottomSheet()
-            }
-            BottomSheetAnimation.DOWN -> {
-                // shiroikuma: the control toolbar is FIXED — never animate it away. This animation
-                // (translationY 250 + alpha 0) is what actually hid it, both on a screen tap and from
-                // the no-interaction timer; ignoring the visibility flag alone was not enough.
-                // Cancel any in-flight slide and re-assert the fully expanded sheet instead.
-                binding.callCoordinatorOptionContainer.apply {
-                    animate().cancel()
-                    translationY = 0f
-                    alpha = 1.0f
-                    isVisible = true
-                }
-                displayBottomSheet(true)
-                bottomSheetParams?.state = BottomSheetBehavior.STATE_EXPANDED
-            }
-        }
-    }
+    /** The controls of the call screen never hide themselves; there is no sheet left to reset. */
+    override fun resetBottomSheetState() {}
 
     /**
      * Init the Call view when the call is ongoing
      * */
     override fun initNormalStateDisplay() {
         Log.w(CallPresenter.TAG, "initNormalStateDisplay")
-        outgoingRinging = false   // shiroikuma: answered — normal ongoing-call gating takes over
-        binding?.callEndBtn?.isGone = true   // shiroikuma: the ringing pill is drawn above the sheet; the sheet's own End call takes over
+        outgoingRinging = false
+        answered = true
+        statusText = null
         binding?.apply {
-            callModeToggleBtn.visibility = View.GONE
+            callModeToggleBtn.isVisible = false
             callBtnRow.isVisible = false
-            callAcceptBtn.isVisible = false
-            callRefuseBtn.isVisible = false
+            callDecisionRow.isVisible = false
             declineDialog?.dismiss()   // shiroikuma: answered (here or elsewhere) — nothing to decline
-            contactBubbleLayout.isVisible = false
+            blockDialog?.dismiss()
             fullscreenCameraPreview.visibility = View.GONE
-            participantOverlayContainer.isVisible = true
+            showRunningControls(whole = true)
         }
+        arrangePicture()
+        renderStatus()
 
         val callActivity = activity as CallActivity?
         callActivity?.showSystemUI()
+    }
+
+    /** shiroikuma: the six buttons and End; until the call is answered only what already works. */
+    private fun showRunningControls(whole: Boolean) {
+        binding?.apply {
+            callRunningGrid.isVisible = true
+            callEndBtn.isVisible = true
+            callDialpadBtn.isVisible = whole
+            callHoldBtn.isVisible = whole
+            callVideocamBtn.isVisible = whole
+            // Of More, only the sound outputs mean anything before the call is answered.
+            FlipCamBtnContainer.isVisible = whole
+            sharescreenBtnContainer.isVisible = whole
+            addParticipantContainer.isVisible = whole
+            recordBtnContainer.isVisible = whole
+        }
     }
 
     override fun initIncomingCallDisplay(hasVideo: Boolean) {
         Log.w(TAG, "initIncomingCallDisplay")
         binding?.apply {
             callBtnRow.isVisible = true
-            callAcceptBtn.isVisible = true
-            callRefuseBtn.isVisible = true
+            callDecisionRow.isVisible = true
+            callRunningGrid.isVisible = false
+            callEndBtn.isVisible = false
             // shiroikuma: a new call rings again, so the Silence button starts armed.
-            callSilenceBtn.isEnabled = true
-            callSilenceBtn.alpha = 1f
-            callSilenceLabel.alpha = 1f
-            callSilenceLabel.setText(R.string.sk_call_silence)
-            callEndBtn.isGone = true
-            contactBubbleLayout.isVisible = true
-            participantOverlayContainer.isVisible = false
+            callSilenceBtn.isOn = false
+            callSilenceBtn.setLabel(R.string.sk_call_silence)
             if(!hasVideo){
                 callModeToggleBtn.visibility = View.GONE
                 binding?.fullscreenCameraPreview?.visibility = View.GONE
@@ -1332,6 +1293,11 @@ class CallFragment : BaseSupportFragment<CallPresenter, CallView>(), CallView,
                 isVideoMode = true
             }
         }
+        answered = false
+        timeText = null
+        statusText = getString(R.string.notif_incoming_call)
+        arrangePicture()
+        renderStatus()
         // shiroikuma: opened from the notification's Message action — go straight to the picker.
         if (openDeclineOnIncoming) {
             openDeclineOnIncoming = false
@@ -1343,10 +1309,10 @@ class CallFragment : BaseSupportFragment<CallPresenter, CallView>(), CallView,
         Log.w(TAG, "initOutGoingCallDisplay")
         outgoingRinging = true   // shiroikuma: expose the audio-output toggle while it rings out
         binding?.apply {
-            callBtnRow.isGone = true
-            callEndBtn.isVisible = true
-            callModeToggleBtn.visibility = View.GONE
-            contactBubbleLayout.isVisible = true
+            callBtnRow.isVisible = false
+            callDecisionRow.isVisible = false
+            callModeToggleBtn.isVisible = false
+            showRunningControls(whole = false)
             if (hasVideo) {
                 fullscreenCameraPreview.visibility = View.VISIBLE
                 isVideoMode = true
@@ -1355,13 +1321,10 @@ class CallFragment : BaseSupportFragment<CallPresenter, CallView>(), CallView,
                 isVideoMode = false
             }
         }
-        // shiroikuma: make the sheet visible FIRST, then size it once the grid has actually been laid
-        // out. setBottomSheet() derives its geometry from callParametersGrid.height, which is still 0
-        // while the sheet is GONE — sizing it too early is what made this invisible last time.
-        binding?.let { b ->
-            displayBottomSheet(true)
-            b.callParametersGrid.doOnLayout { setBottomSheet() }
-        }
+        answered = false
+        timeText = null
+        arrangePicture()
+        renderStatus()
     }
 
     // change le ratio de la video mais ne change pas la taille du container
@@ -1495,6 +1458,7 @@ class CallFragment : BaseSupportFragment<CallPresenter, CallView>(), CallView,
             return
         }
         declineDialog?.dismiss()
+        blockDialog?.dismiss()
         // Display a toast if the call was not allowed
         if (hangupReason == CallPresenter.HangupReason.ERROR)
             Flash.show(context, R.string.call_error, Toast.LENGTH_SHORT)
@@ -1580,18 +1544,9 @@ class CallFragment : BaseSupportFragment<CallPresenter, CallView>(), CallView,
 
     private fun renderAudioOutputState(state: AudioState, hasVideo: Boolean) {
         val binding = binding ?: return
-        val availableOutput = state.availableOutputs.filter {
-            if (hasVideo) it.type != HardwareService.AudioOutputType.INTERNAL else true
-        }
         // shiroikuma: two-state toggle (earpiece <-> speaker); it stays usable even when the only
         // other output is the speaker, and mute now lives on its own button.
-        binding.callSpeakerBtn.isEnabled = true
-        binding.callSpeakerBtn.isChecked = state.output.type == HardwareService.AudioOutputType.SPEAKERS
-        binding.callSpeakerBtn.setImageResource(audioOutputIconRes(state.output))
-        // Themed tint: yellow normally, black when the circle is filled yellow (checked). The old
-        // code forced Color.WHITE here, which overrode the XML tint and kept the icon white.
-        binding.callSpeakerBtn.imageTintList =
-            AppCompatResources.getColorStateList(requireContext(), R.color.shiroikuma_call_icon)
+        binding.callSpeakerBtn.isOn = state.output.type == HardwareService.AudioOutputType.SPEAKERS
         // Audio-output MUTE toggle (separate button).
         binding.callAudioMuteBtn.isChecked = state.output.type == HardwareService.AudioOutputType.MUTE
         binding.callAudioMuteBtn.imageTintList =
@@ -1603,11 +1558,6 @@ class CallFragment : BaseSupportFragment<CallPresenter, CallView>(), CallView,
         binding.callAudioBtBtn.isChecked = state.output.type == HardwareService.AudioOutputType.BLUETOOTH
         binding.callAudioBtBtn.imageTintList =
             AppCompatResources.getColorStateList(requireContext(), R.color.shiroikuma_call_icon)
-        binding.textViewCallSpeaker.text = audioOutputLabel(state.output)
-        binding.callSpeakerBtn.contentDescription = getString(
-            R.string.audio_output_content_description,
-            audioOutputLabel(state.output)
-        )
     }
 
     private fun hasExternalAudioDevice(outputs: List<AudioOutput>): Boolean =
@@ -1710,10 +1660,18 @@ class CallFragment : BaseSupportFragment<CallPresenter, CallView>(), CallView,
     }
 
     fun micClicked() {
-        binding?.callMicBtn?.let { micButton ->
-            presenter.isMicrophoneMuted = !presenter.isMicrophoneMuted
-            presenter.muteMicrophoneToggled(micButton.isChecked)
-            //micButton.setImageResource(if (micButton.isChecked) R.drawable.baseline_mic_off_24 else R.drawable.baseline_mic_24)
+        val muted = binding?.callMicBtn?.isOn != true
+        presenter.isMicrophoneMuted = muted
+        presenter.muteMicrophoneToggled(muted)
+        renderMic(muted)
+    }
+
+    private fun renderMic(muted: Boolean) {
+        binding?.callMicBtn?.apply {
+            isOn = muted
+            setIcon(if (muted) R.drawable.baseline_mic_off_24 else R.drawable.baseline_mic_on_24)
+            setLabel(if (muted) R.string.sk_call_muted else R.string.sk_call_mute)
+            setDescription(if (muted) R.string.action_call_mic_unmute else R.string.action_call_mic_mute)
         }
     }
 
@@ -1757,15 +1715,51 @@ class CallFragment : BaseSupportFragment<CallPresenter, CallView>(), CallView,
 
     /**
      * shiroikuma: stop ringing here without refusing — the caller keeps hearing it ring. One-way:
-     * there is nothing to un-silence, so the button dims and reads "Silenced".
+     * there is nothing to un-silence, so the button stays on and reads "Silenced".
      */
     private fun silenceClicked() {
         presenter.silenceRinging()
-        binding?.apply {
-            callSilenceBtn.isEnabled = false
-            callSilenceBtn.alpha = 0.4f
-            callSilenceLabel.alpha = 0.4f
-            callSilenceLabel.setText(R.string.sk_call_silenced)
+        binding?.callSilenceBtn?.apply {
+            isOn = true
+            setLabel(R.string.sk_call_silenced)
+        }
+    }
+
+    /** shiroikuma: answer with the loudspeaker already on. */
+    private fun answerOnSpeakerClicked() {
+        pendingSpeakerRequest = true
+        if (isVideoMode) acceptClicked() else acceptAudioClicked()
+        // The outputs may be known already, and then no further state need come.
+        currentAudioState?.let { applyPendingSpeakerRequest(it) }
+    }
+
+    /**
+     * shiroikuma: silence at once, then ask. The question outlives a caller who gives up meanwhile
+     * ([holdFinish]): whoever wants to block them still can.
+     */
+    private fun blockClicked() {
+        if (blockDialog?.isShowing == true) return
+        silenceClicked()
+        presenter.resolveDeclineTarget { target ->
+            val ctx = context ?: return@resolveDeclineTarget
+            if (target.contactId == null || answered) return@resolveDeclineTarget
+            holdFinish = true
+            blockDialog = DialogTheme.builder(ctx)
+                .setTitle(getString(R.string.block_contact_dialog_title, target.contactName))
+                .setMessage(getString(R.string.block_contact_dialog_message, target.contactName))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.block) { _, _ ->
+                    presenter.blockCaller(target)
+                    Flash.show(ctx, getString(R.string.block_contact_completed, target.contactName), Toast.LENGTH_SHORT)
+                }
+                .showThemed()
+                .also { d ->
+                    d.setOnDismissListener {
+                        blockDialog = null
+                        holdFinish = false
+                        heldFinishReason?.let { reason -> heldFinishReason = null; finish(reason) }
+                    }
+                }
         }
     }
 
@@ -2021,25 +2015,6 @@ class CallFragment : BaseSupportFragment<CallPresenter, CallView>(), CallView,
             CallStatus.OVER -> R.string.call_human_state_over
             CallStatus.NONE -> R.string.call_human_state_none
             else -> R.string.call_human_state_none
-        }
-
-        /**
-         * getBottomSheetMaxWidth(): Int
-         *
-         * return the width value for the bottomSheet based on screen size, density and ratio
-         * */
-        private fun getBottomSheetMaxWidth(width: Int, density: Float): Int {
-            val gridMinWidth = 350 * density //width size in dp
-            val wRatio = gridMinWidth / width
-            return when {
-                wRatio < 0f -> -1
-                wRatio < 0.5f -> (gridMinWidth * 1.25).toInt()
-                wRatio < 0.6f -> (gridMinWidth * 1.20).toInt()
-                wRatio < 0.7f -> (gridMinWidth * 1.15).toInt()
-                wRatio < 0.8f -> (gridMinWidth * 1.10).toInt()
-                wRatio >= 1f -> -1
-                else -> -1
-            }
         }
     }
 }
