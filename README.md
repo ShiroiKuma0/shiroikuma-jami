@@ -24,7 +24,7 @@ with a **predefined reply** — general or per contact — **call recording** th
 as a playable message, a visible **call timer**, a speaker choice that survives pick-up, and a fix for a device class whose
 microphone hands the app nothing but digital silence.
 
-**📥 Latest release: [`20261218-01+2026-12-27.21-36.g444aae0e+001`](https://github.com/ShiroiKuma0/shiroikuma-jami/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-jami/releases)
+**📥 Latest release: [`20261218-01+2026-12-27.21-36.g444aae0e+002`](https://github.com/ShiroiKuma0/shiroikuma-jami/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-jami/releases)
 
 </div>
 
@@ -536,8 +536,14 @@ locked or the screen is off, and a heads-up notification the rest of the time**,
 almost always.
 
 So the fork raises the screen itself on an incoming ring, exactly once per call, so stepping away
-while it rings does not drag you back. The caller's picture sits above a large centred name, and
-the controls are four circles: **Decline**, **Accept**, **Silence**, and **Message** (below).
+while it rings does not drag you back. The caller's picture stands whole, without a frame, and fades
+into the black ground with the name over its lower end; on an unfolded screen it stands beside the
+name and the buttons. Under the name the screen says **which app the call is in and on which
+account**. **Silence**, **Message** (below), **On speaker** and **Block** sit above a red **Decline**
+and a green **Answer**.
+
+**In the call there are six buttons and one End:** Mute, Speaker, Keypad, Hold, Video and More, each
+with its name, and yellow when it is on. Everything needed rarely is behind More.
 
 **Silence is the one stock has no answer for.** It stops the ringtone *and* the vibration while
 the call goes on ringing for the caller — no rejection, no "I saw it and said no", just a quiet
@@ -551,7 +557,7 @@ calls fall back to a notification until then.
 
 ## 💬 Decline with a message — general replies, and replies per contact
 
-The phone-app classic stock Jami never had. Beside **Silence** sits a fourth circle, **Message**:
+The phone-app classic stock Jami never had. Beside **Silence** sits **Message**:
 one tap silences the ringing at once, then offers your predefined replies — *Can't talk now, I'll
 call you back*, *I'm in a meeting*, … — with a box underneath to write a new one. Pick one, or
 send what you typed, and the call is declined and the text lands in **that caller's own chat**,
@@ -568,7 +574,7 @@ action sits on the incoming-call notification.
 ## 📼 Call recording, in the conversation
 
 Upstream's phone UI has no way to record a call at all, though the daemon has always been able to. This
-fork adds a **Record** control to the in-call sheet, and — the part that makes it usable — the finished
+fork adds a **Record** control behind **More**, and — the part that makes it usable — the finished
 recording appears **in the chat as a normal audio message**: play it, scrub the waveform, Share it, Save
 it, delete it.
 
@@ -583,8 +589,8 @@ fallback is a private directory the user cannot reach.
 ## ⏱ A call timer you can actually see, and a speaker that stays on
 
 - **The running duration is visible.** Upstream computes it every second and writes it into a view it
-  hides for the whole call, so it has never appeared. It now sits at the top of the call screen in
-  bold yellow, `M:SS` and `H:MM:SS` past the hour.
+  hides for the whole call, so it has never appeared. It now stands under the name in
+  bold yellow, or at the top over a video, `M:SS` and `H:MM:SS` past the hour.
 - **The speaker survives pick-up.** Choosing the speaker while an outgoing call rang out used to be
   undone the instant the callee answered: every call-state change re-asserted a route derived only from
   the call type. Your choice is now remembered for the call and re-asserted instead of overwritten.
