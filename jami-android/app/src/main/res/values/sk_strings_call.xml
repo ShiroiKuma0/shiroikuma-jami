@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 白い熊 fork: the call screen (cx.ring.sk.SkCallScreen) and its rows on the UI page. -->
+<resources>
+    <string name="sk_call_message">Message</string>
+    <string name="sk_call_on_speaker">On speaker</string>
+    <string name="sk_call_on_speaker_desc">Answer with the loudspeaker on</string>
+    <string name="sk_call_decline">Decline</string>
+    <string name="sk_call_mute">Mute</string>
+    <string name="sk_call_muted">Muted</string>
+    <string name="sk_call_keypad">Keypad</string>
+    <string name="sk_call_hold">Hold</string>
+    <string name="sk_call_held">On hold</string>
+    <string name="sk_call_video">Video</string>
+    <string name="sk_call_more">More</string>
+    <string name="sk_call_end">End</string>
+    <string name="sk_call_channel_screen">Incoming calls on the call screen</string>
+    <string name="sk_set_grp_call_screen">Call screen</string>
+    <string name="sk_set_el_call_name">Name</string>
+    <string name="sk_set_el_call_number">Identifier</string>
+    <string name="sk_set_el_call_status">Status and running time</string>
+    <string name="sk_set_el_call_size_decision">Answer, Decline and End buttons</string>
+    <string name="sk_set_el_call_size_control">Buttons in a call</string>
+    <string name="sk_set_el_call_size_small">Small buttons while ringing</string>
+    <string name="sk_role_label_call_on_glyph">Glyph of a control that is on</string>
+    <string name="sk_role_label_call_label">Words under the buttons</string>
+    <string name="sk_role_label_call_ground">Call screen: ground</string>
+    <string name="sk_role_label_call_name">Call screen: name</string>
+    <string name="sk_role_label_call_number">Call screen: identifier</string>
+    <string name="sk_role_label_call_origin">Call screen: name of the app</string>
+    <string name="sk_role_label_call_account">Call screen: account</string>
+    <string name="sk_role_label_call_status">Call screen: status and running time</string>
+    <plurals name="sk_call_conference">
+        <item quantity="one">Conference with %d person</item>
+        <item quantity="other">Conference with %d people</item>
+    </plurals>
+</resources>

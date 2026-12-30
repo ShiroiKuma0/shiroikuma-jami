@@ -131,11 +131,19 @@ enum class SkRole(val key: String, val section: SkSection, val label: String, va
     // --- Call controls
     CALL_CTRL("sk_call_ctrl", SkSection.CALLS, "Control ring and glyph", SkDefault.Same { ACCENT }),
     CALL_CTRL_GROUND("sk_call_ctrl_ground", SkSection.CALLS, "Control ground", SkDefault.Same { BACKGROUND }),
-    CALL_CTRL_ACTIVE("sk_call_ctrl_active", SkSection.CALLS, "Control switched on (muted, camera off)", SkDefault.Const(0xFFFF5252.toInt())),
-    CALL_ACCEPT("sk_call_accept", SkSection.CALLS, "Answer", SkDefault.Same { ACCENT }),
-    CALL_ACCEPT_GLYPH("sk_call_accept_glyph", SkSection.CALLS, "Phone on the answer button", SkDefault.Same { ON_ACCENT }),
-    CALL_DECLINE("sk_call_decline", SkSection.CALLS, "Decline and hang up", SkDefault.Const(0xFFB00000.toInt())),
+    CALL_CTRL_ACTIVE("sk_call_ctrl_active", SkSection.CALLS, "Ground of a control that is on", SkDefault.Same { ACCENT }),
+    CALL_ON_GLYPH("sk_call_on_glyph", SkSection.CALLS, "Glyph of a control that is on", SkDefault.Same { ON_ACCENT }),
+    CALL_LABEL("sk_call_label", SkSection.CALLS, "Words under the buttons", SkDefault.Same { TEXT }),
+    CALL_ACCEPT("sk_call_accept", SkSection.CALLS, "Answer", SkDefault.Const(0xFF00A550.toInt())),
+    CALL_ACCEPT_GLYPH("sk_call_accept_glyph", SkSection.CALLS, "Phone on the answer button", SkDefault.Const(0xFFFFFFFF.toInt())),
+    CALL_DECLINE("sk_call_decline", SkSection.CALLS, "Decline and hang up", SkDefault.Const(0xFFD50000.toInt())),
     CALL_DECLINE_GLYPH("sk_call_decline_glyph", SkSection.CALLS, "Phone on the decline and hang-up buttons", SkDefault.Const(0xFFFFFFFF.toInt())),
+    CALL_GROUND("sk_call_ground", SkSection.CALLS, "Call screen: ground", SkDefault.Same { BACKGROUND }),
+    CALL_NAME("sk_call_name", SkSection.CALLS, "Call screen: name", SkDefault.Same { TEXT }),
+    CALL_NUMBER("sk_call_number", SkSection.CALLS, "Call screen: identifier", SkDefault.Same { TEXT }),
+    CALL_ORIGIN("sk_call_origin", SkSection.CALLS, "Call screen: name of the app", SkDefault.Same { TEXT }),
+    CALL_ACCOUNT("sk_call_account", SkSection.CALLS, "Call screen: account", SkDefault.Same { TEXT_SECONDARY }),
+    CALL_STATUS("sk_call_status", SkSection.CALLS, "Call screen: status and running time", SkDefault.Same { TEXT }),
     CALL_MISSED("sk_call_missed", SkSection.CALLS, "Missed call", SkDefault.Const(0xFFFA2E30.toInt())),
 
     // --- The Data panel (DataMeterUi)

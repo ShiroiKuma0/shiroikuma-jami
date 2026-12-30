@@ -406,6 +406,13 @@ class CallPresenter @Inject constructor(
                 { e -> Log.w(TAG, "resolveDeclineTarget failed", e) }))
     }
 
+    /** shiroikuma: the Block button of a ringing call — the caller is blocked and the call refused. */
+    fun blockCaller(target: DeclineTarget) {
+        val id = target.contactId ?: return
+        mAccountService.removeContact(target.accountId, id, true)
+        refuseCall()
+    }
+
     /** shiroikuma: the call was handed to the service to be declined with a message; close the screen. */
     fun declinedWithMessage() {
         finish()
@@ -567,6 +574,16 @@ class CallPresenter @Inject constructor(
             view.displayLocalVideo(hasActiveCameraVideo && mDeviceRuntimeService.hasVideoPermission())
         } else {
             finish()
+        }
+    }
+
+    /** shiroikuma: the Hold button of the call screen. */
+    fun holdCall() {
+        val conf = mConference ?: return
+        try {
+            mCallService.holdCallOrConference(conf)
+        } catch (t: Throwable) {
+            Log.e(TAG, "holdCall() failed", t)
         }
     }
 

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 白い熊 fork: the call screen (cx.ring.sk.SkCallScreen) and its rows on the UI page. -->
+<resources>
+    <string name="sk_call_message">メッセージ</string>
+    <string name="sk_call_on_speaker">スピーカー応答</string>
+    <string name="sk_call_on_speaker_desc">スピーカーをオンにして応答します</string>
+    <string name="sk_call_decline">拒否</string>
+    <string name="sk_call_mute">消音</string>
+    <string name="sk_call_muted">消音中</string>
+    <string name="sk_call_keypad">キーパッド</string>
+    <string name="sk_call_hold">保留</string>
+    <string name="sk_call_held">保留中</string>
+    <string name="sk_call_video">ビデオ</string>
+    <string name="sk_call_more">その他</string>
+    <string name="sk_call_end">終了</string>
+    <string name="sk_call_channel_screen">通話画面に表示する着信</string>
+    <string name="sk_set_grp_call_screen">通話画面</string>
+    <string name="sk_set_el_call_name">名前</string>
+    <string name="sk_set_el_call_number">識別子</string>
+    <string name="sk_set_el_call_status">状態と通話時間</string>
+    <string name="sk_set_el_call_size_decision">応答・拒否・終了ボタン</string>
+    <string name="sk_set_el_call_size_control">通話中のボタン</string>
+    <string name="sk_set_el_call_size_small">着信中の小さいボタン</string>
+    <string name="sk_role_label_call_on_glyph">オンにした操作ボタンの記号</string>
+    <string name="sk_role_label_call_label">ボタンの下の文字</string>
+    <string name="sk_role_label_call_ground">通話画面：背景</string>
+    <string name="sk_role_label_call_name">通話画面：名前</string>
+    <string name="sk_role_label_call_number">通話画面：識別子</string>
+    <string name="sk_role_label_call_origin">通話画面：アプリ名</string>
+    <string name="sk_role_label_call_account">通話画面：アカウント</string>
+    <string name="sk_role_label_call_status">通話画面：状態と通話時間</string>
+    <plurals name="sk_call_conference">
+        <item quantity="other">%d人での会議</item>
+    </plurals>
+</resources>
