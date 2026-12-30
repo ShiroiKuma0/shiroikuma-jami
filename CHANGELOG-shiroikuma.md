@@ -7,6 +7,22 @@ listed is built on top of stock.
 
 ---
 
+## 20261218-01+2026-12-27.21-36.g444aae0e+002 — 2026-12-30
+
+### 白い熊 GNU Jami
+
+- The call screen has the look shared by the sister apps: the caller's picture stands whole and unframed and fades into the black ground, with the name over its lower end; a caller without a picture gets a round stand-in. From 600 dp of width the picture is at the left, the name and the buttons at the right.
+- The call screen says which app the call is in (icon and name) and on which account. The small panel for a call during another app's call names the app as well.
+- Ringing: Silence, Message, On speaker (answers with the loudspeaker on) and Block above, Decline (red) and Answer (green) below.
+- In a call: Mute, Speaker, Keypad, Hold, Video and More, with one End button beneath. Flip camera, Bluetooth, sound off, share screen, add participant, record, raise hand, extensions and the participants are behind More. The buttons no longer hide by themselves.
+- Hold is new as a button. A held call keeps its screen; the status line reads “On hold” and the button “Resume”.
+- A control that is on is filled with the accent instead of ringed in red.
+- The running time is shown once, under the name; over a video it stands in the pill at the top.
+- No banner covers the call screen when the app raises it itself: the call goes to a new notification channel, “Incoming calls on the call screen”, which vibrates like the loud one. If the screen is not up after 1.5 seconds, the call goes to the loud channel.
+- UI page: a “Call screen” group (fonts of the name, the identifier and the status; sizes of the three kinds of buttons) and eight new colours under calls. Answer is green, Decline and End are #D50000 by default.
+
+---
+
 ## 20261218-01+2026-12-27.21-36.g444aae0e+001 — 2026-12-29
 
 ### 白い熊 GNU Jami
