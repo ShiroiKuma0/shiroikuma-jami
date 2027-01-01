@@ -72,6 +72,7 @@ import android.widget.TextView
 import androidx.annotation.ColorInt
 import androidx.annotation.DrawableRes
 import androidx.appcompat.content.res.AppCompatResources
+import androidx.core.view.doOnPreDraw
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import cx.ring.R
@@ -753,21 +754,52 @@ class SkFilterHead @JvmOverloads constructor(
     }
 
     /** Lets the open fold-under scroll away with the list and come back when it is scrolled up. */
-    fun attachScrolling(list: RecyclerView) {
+    fun attachScrolling(list: RecyclerView, isCurrent: () -> Boolean = { true }) {
         list.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             private var travelled = 0
+            private var adjusting = false
 
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                if (dy > 0) {
-                    travelled = maxOf(0, travelled) + dy
-                    if (travelled > dp(24f)) {
-                        setScrolledAway(true)
-                    }
-                } else if (dy < 0) {
-                    travelled = minOf(0, travelled) + dy
-                    if (travelled < -dp(12f) || !recyclerView.canScrollVertically(-1)) {
+                if (adjusting || !isCurrent()) {
+                    return
+                }
+                travelled = if (dy > 0) maxOf(0, travelled) + dy else minOf(0, travelled) + dy
+                decide(recyclerView)
+            }
+
+            override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+                if (isCurrent()) decide(recyclerView)
+            }
+
+            // Never while the finger is on the list: the list would grow or shrink under it and take that for a
+            // movement of the finger. At the top the panel is always there, so it can always be brought back.
+            private fun decide(list: RecyclerView) {
+                if (list.scrollState == RecyclerView.SCROLL_STATE_DRAGGING) {
+                    return
+                }
+                val height = panel.height
+                when {
+                    isScrolledAway -> if (!list.canScrollVertically(-1)) {
                         setScrolledAway(false)
+                    } else if (travelled < -dp(12f)) {
+                        setScrolledAway(false)
+                        keepRows(list, height)
                     }
+
+                    isOpen && travelled > dp(24f) && list.computeVerticalScrollOffset() > height + dp(48f) -> {
+                        setScrolledAway(true)
+                        keepRows(list, -height)
+                    }
+                }
+            }
+
+            // The rows stay where they are on the screen: what the panel takes or gives is scrolled by.
+            private fun keepRows(list: RecyclerView, by: Int) {
+                travelled = 0
+                list.doOnPreDraw {
+                    adjusting = true
+                    list.scrollBy(0, by)
+                    adjusting = false
                 }
             }
         })
