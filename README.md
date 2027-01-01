@@ -24,7 +24,7 @@ with a **predefined reply** — general or per contact — **call recording** th
 as a playable message, a visible **call timer**, a speaker choice that survives pick-up, and a fix for a device class whose
 microphone hands the app nothing but digital silence.
 
-**📥 Latest release: [`20261218-01+2026-12-30.04-38.g0baf08cb+000`](https://github.com/ShiroiKuma0/shiroikuma-jami/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-jami/releases)
+**📥 Latest release: [`20261218-01+2026-12-30.04-38.g0baf08cb+006`](https://github.com/ShiroiKuma0/shiroikuma-jami/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-jami/releases)
 
 </div>
 
@@ -412,16 +412,27 @@ other sender's notifications are untouched.
 
 ## ↪️ In-app message forwarding
 
-Long-press any message or file → **「白い熊 Jami」で共有** forwards it to another chat through
-Jami's **own** picker — no system share sheet. Pick the **sending account** from an avatar list,
-pick the target conversation (with search and a content preview), and the message lands staged in
-that chat's composer. The long-press menu itself is black/yellow, colour-settable, and pinned in
-place so background sync can no longer make it dance.
+Long-press any message or file → **「白い熊 GNU Jami」で共有** forwards it to another chat through
+Jami's **own** picker — no system share sheet. Pick the **sending account** from an avatar list and
+the target conversation (with search and a content preview); a small window then shows the chat and
+what is sent, takes an optional message, and sends nothing before **Send**. The long-press menu
+itself is black/yellow, colour-settable, and pinned in place so background sync can no longer make
+it dance.
 
-**Forward many at once.** **複数選択** in the same menu starts a select mode: tap pictures, files
-and messages to mark them, then one **「白い熊 GNU Jami」で共有** sends the whole selection to the
-chat you pick — the pictures arrive **in their original order**, one after another, and any marked
-texts are joined into that chat's composer.
+**Forward many at once, in your order.** **複数選択** in the same menu starts a select mode: tap
+pictures, files and texts to mark them, and each gets a **numbered badge**. They arrive exactly in
+that order, each as a message of its own — every one waits until the one before it is in the chat.
+
+## 📤 File and share dialogs of our own
+
+Every save, open and choice of a directory goes through **one file dialog** with five looks,
+sorting, and a search with filters, in place of Android's picker. Sharing out of Jami goes through
+**one share dialog**: each app is a pill you can move, hide, rename, recolour, or give any app's icon
+or any picture.
+
+**A chat as a share target.** Put a single chat into the share dialogs of 白い熊's other apps as a pill
+with its name and picture. Sharing to it opens a small window over the app you are in, never the
+whole of Jami — and only the chats you chose can be reached that way.
 
 ## 🤖 Automation intents & the 保存復元 data door
 
