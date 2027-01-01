@@ -7,6 +7,31 @@ listed is built on top of stock.
 
 ---
 
+## Unreleased
+
+### 白い熊 GNU Jami
+
+- This version moves the fork onto upstream 20261230-01. All of our own changes are kept; one of the three patches to the SIP library was adapted to its new version 2.18.
+- The build stops when one of our patches to the connection libraries is missing. Upstream removed the line on which those for the SIP library were hung, and they would have been left out without a word.
+
+### Upstream GNU Jami 0baf08cb..3e344604
+
+6 commits, 2026-12-30 – 2026-12-31; upstream's version moves from 20261218-01 to 20261230-01, the daemon from `9096f4f3f` to `03f5556ec` (31 commits).
+
+- The automatic download of received files keeps to its setting: “Never” and “Always” mean what they say, the limit is counted in decimal megabytes, and it is 32 MB where none was chosen (`fd47a5ba2`).
+- The camera records up to 30 pictures a second instead of 15 (`dd02a4304`).
+- One-to-one video calls send at most 1.7 Mbit/s at 720p and 3.6 Mbit/s at 1080p; upstream measured 13 MB a minute instead of 44 at 720p, with a somewhat lower picture quality (daemon `13d889e38`).
+- Sound and video are no longer sent in the priority queues of the Wi-Fi, where some phones lost packets in bursts (daemon `03f5556ec`).
+- Steadier video: a damaged packet no longer throws away the next whole picture, packets that are sent again are accepted later, and the estimate of the available speed no longer jumps back (daemon `4d3e03752`, `23f272f14`, `a0465c33c`, `6908663bd`).
+- The SIP and connection library pjproject moves from 2.15.1 to 2.18 (daemon `3ea2c9f7b`).
+- The connection library dhtnet: outdated answers of a TURN server test are ignored, a possible crash in the encrypted session is closed, and fewer ports are kept open on the router (daemon `430f82222`).
+- A conversation that was removed and erased on one device is erased on the other devices too (daemon `3e22e39d1`).
+- Push: switching it on without a token no longer registers an empty one, switching it off clears the token, and tokens are no longer written to the log. Linking a device respects a choice made earlier (`3e344604f`).
+- The daemon can invite people to a conversation without notifying them; the app does not offer it yet (daemon `2ef3a2eed`, `83abbc18b`).
+- Translations updated; in Japanese the state of an outgoing call that rings reads 「発信中」 (`9cc10b71f`).
+
+---
+
 ## 20261218-01+2026-12-30.04-38.g0baf08cb+006 — 2027-01-01
 
 Everything since +000; the builds +001 to +005 were not released.
