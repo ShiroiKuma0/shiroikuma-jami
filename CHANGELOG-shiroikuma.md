@@ -7,6 +7,16 @@ listed is built on top of stock.
 
 ---
 
+## 20261230-01+2026-12-31.17-06.g3e344604+001 — 2027-01-01
+
+### 白い熊 GNU Jami
+
+- The code that hides opened filters while a list is scrolled waits until the finger is off the list, so that they cannot hide and come back at once; the rows keep their place. Taken over from 白い熊 連絡先. No screen of Jami uses it yet, so nothing looks different.
+
+### Upstream GNU Jami 3e344604..3e344604
+
+Nothing new: the same upstream commit as in the release before.
+
 ## 20261230-01+2026-12-31.17-06.g3e344604+000 — 2027-01-01
 
 ### 白い熊 GNU Jami
