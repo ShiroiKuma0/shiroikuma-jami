@@ -7,6 +7,52 @@ listed is built on top of stock.
 
 ---
 
+## 20261218-01+2026-12-30.04-38.g0baf08cb+006 — 2027-01-01
+
+Everything since +000; the builds +001 to +005 were not released.
+
+### 白い熊 GNU Jami
+
+**Forwarding messages**
+
+- Sharing a picture or any other file from one chat to another sends it again. Upstream's new check of shared files refused the app's own files on Android 13 and older, and dropped them without a word.
+- Messages chosen with “Select messages” carry a numbered badge beside the bubble, in the order in which they were marked; taking one back moves the later numbers up.
+- They are forwarded in that order, pictures, files and texts mixed, each as a message of its own; each waits until the one before it is in the chat. Texts are no longer joined and left in the input field.
+- After the chat is chosen, the small “Send” window opens over the chat they came from: the chat, the numbered list, an optional message. Nothing is sent before “Send”. Sharing a single message goes the same way.
+
+**One file dialog of our own**
+
+- It serves every save, open and choice of a directory, in place of Android's picker: sending files, pictures and videos, saving a received file, profile pictures, ringtones, account backups, certificates, extensions, fonts, logs, the diagnostics export, a shared directory and the app's own backups. It has five looks, sorting, a search with filters, and the tag list that our apps share. Without the access to all files Android's picker still opens.
+- When the app is opened by hand without the access to all files, it asks for it at once, after any other request; “Not now” lets it go on with Android's picker until the next start.
+
+**One share dialog of our own**
+
+- It stands in place of the system's sheet: every app is a pill with its icon, held and moved to its place, and the order is kept. An app can be hidden, and a place inside another app (such as one paired device of 白い熊 魔法絨毯) can be added as a pill of its own.
+- Every pill, an app or a direct target, has an editor: “Edit…”, first in the menu of a long press. It shows the pill as it will look, its name, its icon and its colours. “Reset” takes the changes back.
+- The icon is the app's own icon or the chat's picture, one of 25 glyphs, the icon of any app (“App icon…”, a list with a search and 族) or any picture (“Picture…”, its middle square). The last two stay when the app or the picture is gone.
+- A colour changes the glyph only; two switches, off at the start, colour the frame and the text too. An app's own icon and a chat's picture are never tinted.
+- “Send to” in the editor chooses another destination for a direct target; its place in the order and its changes stay. A destination that has a pill already is not added a second time.
+
+**A chat as a direct share target**
+
+- A chat can be a direct target in the share dialogs of our other apps, and in this app's own: “Add…”, then the app, the account and the chat. The pill carries the chat's name and picture.
+- Sharing to such a pill opens a small window over the app that shares, never the whole of Jami: the chat, what is sent, an optional message and “Send”. The item goes first and the message after it as an entry of its own; a switch, off every time, sends the message first. If one part fails, the rest is not sent and the window says what is missing.
+- Only a chat that was chosen this way can be shared into directly. The list stands on the UI page under the automation switches, and taking a chat off it revokes it.
+- A protected contact is offered with its name and picture, and this app's share dialog opens the editor with a note before it adds the pill; Cancel keeps nothing.
+- A chat that is gone leads to the ordinary share screen; an account that is switched off is named and not switched on.
+
+**Settings and colours**
+
+- The colour picker shows a live preview that follows the sliders and the code; for a share pill the preview is the pill itself, with swatches and three sliders for red, green and blue.
+- The settings of both dialogs, the order, the pills and their changes travel in the app's settings export. The dialogs' colours are roles on the UI page (“File dialog”, “Search and filters”), where the tag list file is chosen as well.
+- A saved diagnostic log is a “.txt” file; the phone's clean-up deletes “.log” files.
+
+### Upstream GNU Jami
+
+Nothing new: the same base as +000, upstream commit `0baf08cb`.
+
+---
+
 ## 20261218-01+2026-12-30.04-38.g0baf08cb+000 — 2026-12-30
 
 ### 白い熊 GNU Jami
