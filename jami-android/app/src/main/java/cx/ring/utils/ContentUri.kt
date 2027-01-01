@@ -34,6 +34,7 @@ import android.os.Process
 import android.util.Log
 import cx.ring.BuildConfig
 import cx.ring.client.HomeActivity
+import cx.ring.sk.SkSendActivity
 import net.jami.utils.FileUtils
 import java.io.File
 import java.lang.IllegalArgumentException
@@ -119,8 +120,17 @@ object ContentUri {
     private fun Uri?.isContentUri(): Boolean =
         this != null && scheme == ContentResolver.SCHEME_CONTENT
 
-    fun Activity.canReadSharedUri(uri: Uri?): Boolean {
+    /** SK-OWNSHARE: marks a share that this app itself begins, see [canReadSharedUri]. */
+    fun Intent.sharedInside(): Intent = putExtra(SkSendActivity.EXTRA_INSIDE, SkSendActivity.INSIDE)
+
+    /**
+     * SK-OWNSHARE: before Android 14 the sender of an intent is unknown, and the system keeps no grant for a
+     * file of our own provider, so the check below refuses what this app shares into its own chats. Such a share
+     * carries a mark ([inside]) that no other app can know; without it a file of ours is still refused.
+     */
+    fun Activity.canReadSharedUri(uri: Uri?, inside: Boolean = false): Boolean {
         if (!uri.isContentUri()) return false
+        if (inside && uri?.authority == AUTHORITY_FILES) return true
         val checkedUri = uri!!
         val myUid = Process.myUid()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -149,6 +159,7 @@ object ContentUri {
 
     fun sanitizeShareIntent(activity: Activity, rawIntent: Intent): Intent {
         val normalized = Intent(rawIntent)
+        val inside = rawIntent.getStringExtra(SkSendActivity.EXTRA_INSIDE) == SkSendActivity.INSIDE
         normalized.extras?.let { rawExtras ->
             for (key in arrayOf(Intent.EXTRA_TITLE, Intent.EXTRA_SUBJECT)) {
                 if (rawExtras.containsKey(key)) {
@@ -171,7 +182,7 @@ object ContentUri {
                 if (normalized.action == Intent.ACTION_SEND_MULTIPLE) {
                     val validStreams = BundleCompat.getParcelableArrayList(
                         rawExtras, Intent.EXTRA_STREAM, Uri::class.java
-                    )?.filterTo(ArrayList()) { activity.canReadSharedUri(it) }
+                    )?.filterTo(ArrayList()) { activity.canReadSharedUri(it, inside) }
                     if (validStreams.isNullOrEmpty()) {
                         normalized.removeExtra(Intent.EXTRA_STREAM)
                     } else {
@@ -179,13 +190,13 @@ object ContentUri {
                     }
                 } else {
                     val streamUri = rawExtras.getUri(Intent.EXTRA_STREAM)
-                    if (!activity.canReadSharedUri(streamUri)) {
+                    if (!activity.canReadSharedUri(streamUri, inside)) {
                         normalized.removeExtra(Intent.EXTRA_STREAM)
                     }
                 }
             }
         }
-        if (normalized.data != null && !activity.canReadSharedUri(normalized.data)) {
+        if (normalized.data != null && !activity.canReadSharedUri(normalized.data, inside)) {
             normalized.setDataAndType(null, normalized.type)
         }
         var hasGrantedUri = normalized.data != null || normalized.hasExtra(Intent.EXTRA_STREAM)
@@ -195,7 +206,7 @@ object ContentUri {
                 val clip = clips.getItemAt(i) ?: continue
                 val clipUri = clip.uri
                 if (clipUri != null) {
-                    if (activity.canReadSharedUri(clipUri)) {
+                    if (activity.canReadSharedUri(clipUri, inside)) {
                         hasGrantedUri = true
                         kept.add(ClipData.Item(clip.text?.toString(), clip.htmlText, null, clipUri))
                     }

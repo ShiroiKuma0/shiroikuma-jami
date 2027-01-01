@@ -269,7 +269,7 @@ class RingtoneActivity : AppCompatActivity() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
         intent.addCategory(Intent.CATEGORY_OPENABLE)
         intent.type = "audio/*"
-        startActivityForResult(intent, SELECT_RINGTONE_PATH)
+        startActivityForResult(cx.ring.sk.SkFiles.own(this, intent, R.string.sk_fd_for_ringtone), SELECT_RINGTONE_PATH)
     }
 
     /**
@@ -311,7 +311,7 @@ class RingtoneActivity : AppCompatActivity() {
                 val takeFlags = (data.flags
                         and (Intent.FLAG_GRANT_READ_URI_PERMISSION
                         or Intent.FLAG_GRANT_WRITE_URI_PERMISSION))
-                cr.takePersistableUriPermission(uri, takeFlags)
+                if (uri.scheme == "content") cr.takePersistableUriPermission(uri, takeFlags)
                 AndroidFileUtils.getCacheFile(this, uri)
                     .observeOn(DeviceUtils.uiScheduler)
                     .subscribe({ ringtone: File -> onFileFound(ringtone) }) {

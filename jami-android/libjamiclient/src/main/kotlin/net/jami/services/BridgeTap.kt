@@ -35,12 +35,12 @@ object BridgeTaps {
     @Volatile
     var tap: BridgeTap? = null
 
+    /** Listeners beside the bridge, for a short while each (sk/SkChatSend.kt). */
+    val others: MutableSet<BridgeTap> = java.util.concurrent.CopyOnWriteArraySet()
+
     internal inline fun fire(block: (BridgeTap) -> Unit) {
-        val t = tap ?: return
-        try {
-            block(t)
-        } catch (e: Throwable) {
-            // Never let the bridge break the daemon callback path.
-        }
+        // Never let the bridge, or another listener, break the daemon callback path.
+        tap?.let { try { block(it) } catch (e: Throwable) { } }
+        for (o in others) try { block(o) } catch (e: Throwable) { }
     }
 }

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 白い熊 fork: chats as direct share targets, and the window that sends into one. -->
+<resources>
+    <string name="sk_target_group">%1$s（グループ）</string>
+    <string name="sk_target_here">このアプリのチャット</string>
+    <string name="sk_target_add">追加</string>
+    <string name="sk_target_protected">保護された連絡先です。名前と画像は共有画面に表示されます。変更しますか？</string>
+    <string name="sk_target_given">直接共有できるチャット</string>
+    <string name="sk_target_given_note">%1$d 件。直接共有できるのは、ここにあるチャットだけです。</string>
+    <string name="sk_target_revoke">取り消す</string>
+    <string name="sk_target_revoke_note">このチャットへの直接共有ができなくなります。ほかのアプリのボタンは残りますが、もう一度チャットを選ぶまで通常の共有画面が開きます。</string>
+    <string name="sk_send_title">送信</string>
+    <string name="sk_send_send">送信</string>
+    <string name="sk_send_message">メッセージ（任意）</string>
+    <string name="sk_send_message_first">メッセージを先に送る</string>
+    <string name="sk_send_starting">起動しています…</string>
+    <string name="sk_send_copying">コピーしています…</string>
+    <string name="sk_send_sending">送信しています…</string>
+    <string name="sk_send_sent">送信しました。この端末のチャットに入りました。</string>
+    <string name="sk_send_failed">送信できず、チャットに入っていないもの：</string>
+    <string name="sk_send_gone">このチャットには直接共有できなくなりました。送り先を選んでください。</string>
+    <string name="sk_send_off">アカウント「%1$s」はオフになっています。</string>
+    <string name="sk_send_not_ready">チャットを開けませんでした。</string>
+    <string name="sk_send_otherwise">別のチャットを選ぶ</string>
+    <string name="sk_send_nothing">送信するものがありません。</string>
+    <string name="sk_share_edit">編集…</string>
+    <string name="sk_share_editor_title">共有先の編集</string>
+    <string name="sk_share_editor_reset">リセット</string>
+    <string name="sk_share_save">保存</string>
+    <string name="sk_share_send_to">送り先</string>
+    <string name="sk_share_name">名前</string>
+    <string name="sk_share_icon">アイコン</string>
+    <string name="sk_share_color">色</string>
+    <string name="sk_share_own_colors">元の色</string>
+    <string name="sk_share_color_frame">枠にも色を付ける</string>
+    <string name="sk_share_color_text">文字にも色を付ける</string>
+    <string name="sk_share_exists">この送り先はすでに追加されています。</string>
+    <string name="sk_share_app_icon">アプリのアイコン…</string>
+    <string name="sk_share_picture">画像…</string>
+    <string name="sk_share_picture_for">共有先のアイコン</string>
+    <string name="sk_share_picture_unreadable">画像を読み込めませんでした。</string>
+    <string name="sk_app_title">アプリのアイコンを選択</string>
+    <string name="sk_app_search">名前またはアプリ ID</string>
+    <string name="sk_app_family">白い熊のアプリだけを表示</string>
+    <string name="sk_files_access_title">全ファイルへのアクセス</string>
+    <string name="sk_files_access_why">ファイル画面でディレクトリを表示してファイルを開いたり保存したりするため、またバックアップと書き出しのために必要です。</string>
+    <string name="sk_files_access_grant">許可する</string>
+    <string name="sk_files_access_later">後で</string>
+    <plurals name="sk_send_files">
+        <item quantity="other">%1$d 件のファイル</item>
+    </plurals>
+</resources>

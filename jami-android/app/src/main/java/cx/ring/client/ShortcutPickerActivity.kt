@@ -69,6 +69,10 @@ class ShortcutPickerActivity : AppCompatActivity() {
     /** true when started in-app (overflow menu): pin directly instead of returning a result. */
     private var pinMode = false
 
+    /** A chat is chosen as a direct share target (sk/SkChatTargets.kt), for another app or our own share dialog. */
+    private var shareMode = false
+    private var severalAccounts = false
+
     private val iconSize by lazy {
         max(ShortcutManagerCompat.getIconMaxHeight(this), ShortcutManagerCompat.getIconMaxWidth(this))
             .coerceIn(96, 256)
@@ -76,7 +80,8 @@ class ShortcutPickerActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        pinMode = intent?.action != Intent.ACTION_CREATE_SHORTCUT
+        shareMode = intent?.action == cx.ring.sk.SkShareLinks.ACTION_PICK
+        pinMode = !shareMode && intent?.action != Intent.ACTION_CREATE_SHORTCUT
         setResult(RESULT_CANCELED)
 
         // A launcher can start this on a cold process — make sure the daemon is loading accounts.
@@ -107,6 +112,7 @@ class ShortcutPickerActivity : AppCompatActivity() {
     // --- step 1: account -------------------------------------------------------------------
 
     private fun chooseAccount(accounts: List<Account>) {
+        severalAccounts = accounts.size > 1
         if (accounts.size == 1) {
             chooseConversation(accounts[0])
             return
@@ -131,7 +137,7 @@ class ShortcutPickerActivity : AppCompatActivity() {
             .observeOn(DeviceUtils.uiScheduler)
             .subscribe({ items ->
                 showPicker(getString(R.string.shortcut_pick_account), items) { item ->
-                    chooseConversation(item.payload as Account)
+                    chooseConversation(item.payload as Account, item.title)
                 }
             }, { e ->
                 Log.w(TAG, "could not load accounts", e)
@@ -142,21 +148,27 @@ class ShortcutPickerActivity : AppCompatActivity() {
 
     // --- step 2: conversation --------------------------------------------------------------
 
-    private fun chooseConversation(account: Account) {
+    private fun chooseConversation(account: Account, accountName: String = "") {
+        // The chat that the asking app has now is marked in the list.
+        val present = if (shareMode) cx.ring.sk.SkChatTargets.read(intent.getStringExtra(cx.ring.sk.SkShareLinks.EXTRA_DESTINATION))?.conversation else null
         mDisposable.add(account.getConversationsSubject()
             .filter { it.isNotEmpty() }
             .firstOrError()
             .timeout(15, TimeUnit.SECONDS)
             .onErrorReturnItem(emptyList())
             .flatMap { conversations ->
-                val usable = conversations.filter { it.mode.blockingFirst() != Conversation.Mode.Syncing }
+                val usable = conversations.filter {
+                    val mode = it.mode.blockingFirst()
+                    // only a swarm takes files
+                    mode != Conversation.Mode.Syncing && (!shareMode || it.isSwarm && mode != Conversation.Mode.Request && mode != Conversation.Mode.Legacy)
+                }
                 if (usable.isEmpty()) Single.just(emptyList<Item>())
                 else Single.zip(usable.map { c ->
                     mContactService.getLoadedConversation(c)
                         .observeOn(Schedulers.computation())
                         .map { vm ->
                             Item(
-                                title = vm.title,
+                                title = if (!shareMode) vm.title else (if (vm.uri.rawRingId == present) "✓ " else "") + cx.ring.sk.SkChatTargets.label(this, vm, null),
                                 subtitle = vm.uriTitle.takeIf { it != vm.title },
                                 icon = avatarOf(vm),
                                 payload = vm
@@ -168,13 +180,24 @@ class ShortcutPickerActivity : AppCompatActivity() {
             .subscribe({ items ->
                 if (items.isEmpty()) fail(R.string.shortcut_error_empty)
                 else showPicker(getString(R.string.shortcut_pick_contact), items) { item ->
-                    chooseAction(item.payload as ConversationItemViewModel)
+                    val vm = item.payload as ConversationItemViewModel
+                    if (shareMode) answerShare(account, vm, accountName) else chooseAction(vm)
                 }
             }, { e ->
                 Log.w(TAG, "could not load conversations", e)
                 fail(R.string.shortcut_error_conversations)
             })
         )
+    }
+
+    private fun answerShare(account: Account, vm: ConversationItemViewModel, accountName: String) {
+        val label = cx.ring.sk.SkChatTargets.label(this, vm, if (severalAccounts) accountName else null)
+        setResult(RESULT_OK, Intent()
+            .putExtra(cx.ring.sk.SkShareLinks.EXTRA_DESTINATION, cx.ring.sk.SkChatTargets.give(this, account, vm, label))
+            .putExtra(cx.ring.sk.SkShareLinks.EXTRA_LABEL, label)
+            .putExtra(cx.ring.sk.SkShareLinks.EXTRA_ICON, cx.ring.sk.SkChatTargets.picture(this, vm))
+            .putExtra(cx.ring.sk.SkShareLinks.EXTRA_PROTECTED, cx.ring.sk.SkChatTargets.isProtected(this, vm)))
+        finish()
     }
 
     // --- step 3: chat, call or speaker call -------------------------------------------------

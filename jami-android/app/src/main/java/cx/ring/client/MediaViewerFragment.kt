@@ -595,7 +595,7 @@ class MediaViewerFragment : Fragment() {
                 addCategory(Intent.CATEGORY_OPENABLE)
                 putExtra(Intent.EXTRA_TITLE, name)
             }
-            startActivityForResult(downloadFileIntent, REQUEST_CODE_SAVE_FILE)
+            startActivityForResult(cx.ring.sk.SkFiles.own(requireContext(), downloadFileIntent, R.string.sk_fd_for_received), REQUEST_CODE_SAVE_FILE)
         } catch (e: Exception) {
             //Log.i(TAG, "No app detected for saving files.")
         }

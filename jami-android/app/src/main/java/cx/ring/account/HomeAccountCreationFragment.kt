@@ -184,9 +184,9 @@ class HomeAccountCreationFragment :
     override fun goToBackupAccountLink() {
         try {
             importBackupLauncher.launch(
-                Intent(Intent.ACTION_OPEN_DOCUMENT)
+                cx.ring.sk.SkFiles.own(requireContext(), Intent(Intent.ACTION_OPEN_DOCUMENT)
                     .addCategory(Intent.CATEGORY_OPENABLE)
-                    .setType("*/*")
+                    .setType("*/*"), R.string.sk_fd_for_account_open)
             )
         } catch (e: Exception) {
             view?.let { v ->

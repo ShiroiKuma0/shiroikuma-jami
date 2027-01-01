@@ -82,7 +82,7 @@ class LogsActivity : AppCompatActivity() {
         setContentView(binding.root)
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        fileSaver = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { result: Uri? ->
+        fileSaver = registerForActivityResult(cx.ring.sk.SkSaveFile("text/plain", R.string.sk_fd_for_log)) { result: Uri? ->
             if (result != null)
                 compositeDisposable.add(AndroidFileUtils.copyFileToUri(contentResolver, mCurrentFile, result)
                         .observeOn(AndroidSchedulers.mainThread()).subscribe({
@@ -128,7 +128,7 @@ class LogsActivity : AppCompatActivity() {
                     setDataAndType(uri, contentResolver.getType(uri))
                     putExtra(Intent.EXTRA_STREAM, uri)
                 }
-                startActivity(Intent.createChooser(sendIntent, null))
+                cx.ring.sk.SkShare.show(this, sendIntent)
             }) { e: Throwable ->
                 Log.e(TAG, "Error sharing logs", e)
                 Snackbar.make(binding.root, getString(R.string.sharing_log_error), Snackbar.LENGTH_SHORT).show()

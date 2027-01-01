@@ -102,11 +102,7 @@ object ActionHelper {
                         )
                     )
                 }
-            context.startActivity(
-                Intent.createChooser(
-                    sharingIntent, context.getString(R.string.share_via)
-                )
-            )
+            cx.ring.sk.SkShare.show(context, sharingIntent)
         }
     }
 
@@ -362,11 +358,7 @@ object ActionHelper {
                 putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.link_device_share_title))
                 putExtra(Intent.EXTRA_TEXT, authenticationToken)
             }
-        context.startActivity(
-            Intent.createChooser(
-                sharingIntent, context.getString(R.string.share_via)
-            )
-        )
+        cx.ring.sk.SkShare.show(context, sharingIntent)
     }
 
     class MessageSwipeController(

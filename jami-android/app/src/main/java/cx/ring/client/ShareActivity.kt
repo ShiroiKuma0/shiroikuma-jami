@@ -18,6 +18,7 @@ package cx.ring.client
 
 import androidx.appcompat.app.AppCompatActivity
 import android.os.Bundle
+import cx.ring.sk.SkSendActivity
 import cx.ring.utils.ContentUri
 import cx.ring.utils.ConversationPath
 import cx.ring.R
@@ -28,6 +29,11 @@ import dagger.hilt.android.AndroidEntryPoint
 class ShareActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // SK-OWNSHARE: our own share from before the process was ended; its files would be refused one by one
+        if (intent.getStringExtra(SkSendActivity.EXTRA_INSIDE).let { it != null && it != SkSendActivity.INSIDE }) {
+            finish()
+            return
+        }
         val sanitized = ContentUri.sanitizeShareIntent(this, intent)
         this.intent = sanitized
         val extra = sanitized.extras

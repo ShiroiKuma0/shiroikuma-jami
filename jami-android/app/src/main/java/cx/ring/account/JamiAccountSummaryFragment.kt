@@ -418,7 +418,7 @@ class JamiAccountSummaryFragment :
         intent.addCategory(Intent.CATEGORY_OPENABLE)
         intent.type = mimeType
         intent.putExtra(Intent.EXTRA_TITLE, fileName)
-        exportBackupLauncher.launch(intent)
+        exportBackupLauncher.launch(cx.ring.sk.SkFiles.own(requireContext(), intent, R.string.sk_fd_for_account_save))
     }
 
     override fun displayCompleteArchive(dest: File) {
@@ -517,7 +517,7 @@ class JamiAccountSummaryFragment :
     }
 
     private val pickProfilePicture =
-        registerForActivityResult(PickVisualMedia()) { uri ->
+        registerForActivityResult(cx.ring.sk.SkPickMedia(R.string.sk_fd_for_profile)) { uri ->
             if (uri != null)
                 updatePhoto(uri)
         }
@@ -669,7 +669,7 @@ class JamiAccountSummaryFragment :
                 putExtra(Intent.EXTRA_SUBJECT, getText(R.string.account_contact_me))
                 putExtra(Intent.EXTRA_TEXT, getString(R.string.account_share_body, username, getText(R.string.app_website)))
             }
-            startActivity(Intent.createChooser(sharingIntent, getText(R.string.share_via)))
+            cx.ring.sk.SkShare.show(requireActivity(), sharingIntent)
         }
     }
 

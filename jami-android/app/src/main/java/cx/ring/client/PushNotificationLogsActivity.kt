@@ -59,8 +59,8 @@ class PushNotificationLogsActivity : AppCompatActivity() {
     private var disposable: Disposable? = null
     private lateinit var logAdapter: LogAdapter
     private lateinit var logFile: File
-    private var fileSaver: ActivityResultLauncher<String> = registerForActivityResult(ActivityResultContracts
-        .CreateDocument("text/plain")) { result: Uri? ->
+    private var fileSaver: ActivityResultLauncher<String> = registerForActivityResult(
+        cx.ring.sk.SkSaveFile("text/plain", R.string.sk_fd_for_log)) { result: Uri? ->
         if (result != null) {
             copyFileToUri(logFile, result)
         }
@@ -209,7 +209,7 @@ class PushNotificationLogsActivity : AppCompatActivity() {
                     setDataAndType(uri, contentResolver.getType(uri))
                     putExtra(Intent.EXTRA_STREAM, uri)
                 }
-                startActivity(Intent.createChooser(sendIntent, null))
+                cx.ring.sk.SkShare.show(this, sendIntent)
             }) { e: Throwable ->
                 Log.e(TAG, "Error sharing logs", e)
                 Snackbar.make(binding.root, getString(R.string.sharing_log_error), Snackbar

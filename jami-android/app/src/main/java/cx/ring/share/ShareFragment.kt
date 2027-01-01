@@ -100,7 +100,7 @@ class ShareFragment : BaseSupportFragment<SharePresenter, ShareView>() {
             )
         )
 
-        startActivity(Intent.createChooser(sharingIntent, getText(R.string.share_via)))
+        cx.ring.sk.SkShare.show(requireActivity(), sharingIntent)
     }
 
     companion object {

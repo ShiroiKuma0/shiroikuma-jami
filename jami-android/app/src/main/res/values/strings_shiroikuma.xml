@@ -41,9 +41,6 @@
 
     <!-- picking an archive, then what to restore from it -->
     <string name="sk_exim_loading">Reading…</string>
-    <string name="sk_exim_pick_backup">Choose a backup</string>
-    <string name="sk_exim_no_backups_title">No backups</string>
-    <string name="sk_exim_no_backups_body">No exported ZIP found in %1$s.\nChange the directory, or export first.</string>
     <string name="sk_exim_cant_restore_title">Cannot restore</string>
     <string name="sk_exim_cant_restore_body">No 白い熊 GNU Jami backup found in %1$s.</string>
     <string name="sk_exim_pick_cats_title">Choose what to restore</string>
@@ -53,8 +50,6 @@
     <string name="sk_exim_chat_files_detail">%1$s — %2$d files, %3$s</string>
 
     <!-- directory browser -->
-    <string name="sk_exim_no_subfolders">(no subdirectories)</string>
-    <string name="sk_exim_use_folder">✅ Use this directory</string>
     <string name="sk_exim_folder_set">Directory: %1$s</string>
 
     <!-- deleted conversations -->

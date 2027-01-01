@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 白い熊 fork: chats as direct share targets, and the window that sends into one. -->
+<resources>
+    <string name="sk_target_group">%1$s (skupina)</string>
+    <string name="sk_target_here">Konverzace v této aplikaci</string>
+    <string name="sk_target_add">Přidat</string>
+    <string name="sk_target_protected">Tento kontakt je chráněný. Jeho jméno a obrázek budou vidět v dialogu sdílení. Chcete je změnit?</string>
+    <string name="sk_target_given">Konverzace pro přímé sdílení</string>
+    <string name="sk_target_given_note">Vybráno: %1$d. Přímo sdílet lze jen do těchto konverzací.</string>
+    <string name="sk_target_revoke">Zrušit povolení</string>
+    <string name="sk_target_revoke_note">Přímé sdílení do této konverzace skončí. Tlačítko v druhé aplikaci zůstane, ale povede na běžnou obrazovku sdílení, dokud konverzaci nevyberete znovu.</string>
+    <string name="sk_send_title">Odeslání</string>
+    <string name="sk_send_send">Odeslat</string>
+    <string name="sk_send_message">Zpráva (nepovinná)</string>
+    <string name="sk_send_message_first">Odeslat nejdříve zprávu</string>
+    <string name="sk_send_starting">Spouští se…</string>
+    <string name="sk_send_copying">Kopíruje se…</string>
+    <string name="sk_send_sending">Odesílá se…</string>
+    <string name="sk_send_sent">Odesláno: je v konverzaci v tomto telefonu.</string>
+    <string name="sk_send_failed">Neodesláno, v konverzaci chybí:</string>
+    <string name="sk_send_gone">Do této konverzace už nelze přímo sdílet. Vyberte, kam odeslat.</string>
+    <string name="sk_send_off">Účet „%1$s“ je vypnutý.</string>
+    <string name="sk_send_not_ready">Konverzaci se nepodařilo otevřít.</string>
+    <string name="sk_send_otherwise">Vybrat jinou konverzaci</string>
+    <string name="sk_send_nothing">Není co odeslat.</string>
+    <string name="sk_share_edit">Upravit…</string>
+    <string name="sk_share_editor_title">Úprava cíle sdílení</string>
+    <string name="sk_share_editor_reset">Obnovit</string>
+    <string name="sk_share_save">Uložit</string>
+    <string name="sk_share_send_to">Kam odeslat</string>
+    <string name="sk_share_name">Název</string>
+    <string name="sk_share_icon">Ikona</string>
+    <string name="sk_share_color">Barva</string>
+    <string name="sk_share_own_colors">Původní barvy</string>
+    <string name="sk_share_color_frame">Obarvit i rámeček</string>
+    <string name="sk_share_color_text">Obarvit i text</string>
+    <string name="sk_share_exists">Tento cíl už v dialogu tlačítko má.</string>
+    <string name="sk_share_app_icon">Ikona aplikace…</string>
+    <string name="sk_share_picture">Obrázek…</string>
+    <string name="sk_share_picture_for">Ikona cíle sdílení</string>
+    <string name="sk_share_picture_unreadable">Obrázek nelze načíst.</string>
+    <string name="sk_app_title">Výběr ikony aplikace</string>
+    <string name="sk_app_search">Název nebo ID aplikace</string>
+    <string name="sk_app_family">Jen aplikace 白い熊</string>
+    <string name="sk_files_access_title">Přístup ke všem souborům</string>
+    <string name="sk_files_access_why">Aplikace ho potřebuje, aby ve svém dialogu pro soubory mohla zobrazovat adresáře, otevírat a ukládat soubory a zapisovat zálohy a exporty.</string>
+    <string name="sk_files_access_grant">Povolit</string>
+    <string name="sk_files_access_later">Teď ne</string>
+    <plurals name="sk_send_files">
+        <item quantity="one">%1$d soubor</item>
+        <item quantity="few">%1$d soubory</item>
+        <item quantity="many">%1$d souboru</item>
+        <item quantity="other">%1$d souborů</item>
+    </plurals>
+</resources>

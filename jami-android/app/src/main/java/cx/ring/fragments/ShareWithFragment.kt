@@ -65,6 +65,7 @@ import cx.ring.client.AccountAdapter
 import cx.ring.client.HomeActivity
 import cx.ring.client.MediaViewerActivity
 import cx.ring.databinding.FragSharewithBinding
+import cx.ring.sk.SkSendActivity
 import cx.ring.utils.BitmapUtils
 import cx.ring.utils.BitmapUtils.getColorFromAttribute
 import cx.ring.utils.ContentUri
@@ -168,7 +169,10 @@ class ShareWithFragment : Fragment() {
                 mPendingIntent?.let { intent ->
                     mPendingIntent = null
                     intent.putExtras(ConversationPath.toBundle(item.accountId, item.uri))
-                    intent.setClass(requireActivity(), HomeActivity::class.java)
+                    // SK-FORWARD: what one of our own chats shares goes through the small window, each
+                    // message on its own and in order; it lies over the chat it came from.
+                    val forwards = item.isSwarm && intent.getStringExtra(SkSendActivity.EXTRA_INSIDE) == SkSendActivity.INSIDE
+                    intent.setClass(requireActivity(), if (forwards) SkSendActivity::class.java else HomeActivity::class.java)
                     startActivity(intent)
                     requireActivity().finish()
                 }

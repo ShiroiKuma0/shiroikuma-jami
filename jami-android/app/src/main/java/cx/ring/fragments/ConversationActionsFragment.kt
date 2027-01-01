@@ -492,7 +492,7 @@ class ConversationActionsFragment : Fragment() {
             Intent.EXTRA_TEXT,
             getString(R.string.share_contact_intent_body, displayName, getText(R.string.app_website))
         )
-        startActivity(Intent.createChooser(sharingIntent, getText(R.string.share_via)))
+        cx.ring.sk.SkShare.show(requireActivity(), sharingIntent)
     }
 
     private fun showContactQRCode(contactUri: Uri) {

@@ -123,6 +123,28 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     <queries>
         <package android:name="shiroikuma.oyokanri" />
         <package android:name="shiroikuma.jiyusagyoban" />
+        <!-- The share dialog (cx.ring.sk.SkShare) lists every app that takes what is shared, and the
+             places that 白い熊's apps offer inside themselves (SkShareLinks). -->
+        <intent>
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="*/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SEND_MULTIPLE" />
+            <data android:mimeType="*/*" />
+        </intent>
+        <intent>
+            <action android:name="shiroikuma.action.PICK_SHARE_DESTINATION" />
+        </intent>
+        <!-- The apps whose icon a share pill can take (cx.ring.sk.SkAppPicker). -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="shiroikuma.action.SEND_TO_DESTINATION" />
+            <data android:mimeType="*/*" />
+        </intent>
         <!-- Visibility ONLY (no permission, no access), so PushProvider can tell "microG/Play
              Services is not installed" from "installed but issued no token". From API 30 package
              visibility hides this package, and getPackageInfo would otherwise answer a confident,
@@ -151,6 +173,13 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         <property
             android:name="android.app.backup.PROPERTY_USE_RESTRICTED_BACKUP_MODE"
             android:value="false" />
+        <!-- 白い熊: the one dialog for saving, opening and choosing a directory (SkFiles opens it). -->
+        <activity
+            android:name="cx.ring.sk.SkFileActivity"
+            android:configChanges="colorMode|density|fontScale|keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode"
+            android:exported="false"
+            android:theme="@style/AppTheme.ShortcutPicker"
+            android:windowSoftInputMode="adjustResize" />
         <activity
             android:name="com.journeyapps.barcodescanner.CaptureActivity"
             tools:node="remove" />
@@ -452,6 +481,33 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
+            <!-- A chat chosen as a direct share target (SkChatTargets). -->
+            <intent-filter>
+                <action android:name="shiroikuma.action.PICK_SHARE_DESTINATION" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- Sends what another app shares into the chat it was given: a small window over that app.
+             Refused without the token bound to the chat; nothing goes out before "Send" is tapped. -->
+        <activity
+            android:name="cx.ring.sk.SkSendActivity"
+            android:configChanges="colorMode|density|fontScale|keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@style/AppTheme.ShortcutPicker"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="shiroikuma.action.SEND_TO_DESTINATION" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <meta-data
+                android:name="shiroikuma.share.TEXT"
+                android:value="true" />
         </activity>
 
         <!-- Target of every home-screen shortcut we create. Exported because a legacy launcher item

@@ -23,7 +23,6 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Animatable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
@@ -81,6 +80,7 @@ import cx.ring.utils.*
 import cx.ring.utils.ActionHelper.Padding
 import cx.ring.utils.ActionHelper.setPadding
 import cx.ring.utils.ContentUri.getUriForFile
+import cx.ring.utils.ContentUri.sharedInside
 import cx.ring.utils.TextUtils.copyAndShow
 import cx.ring.viewholders.ConversationViewHolder
 import cx.ring.views.AvatarDrawable
@@ -289,7 +289,7 @@ class ConversationAdapter(
     // Multi-select (白い熊, 2026-10-19): entered from the message menu's "Select messages" item;
     // while it is on, a tap or a long hold on a message toggles it instead of opening the menu,
     // and the fragment's selection bar forwards everything selected — pictures, files and texts —
-    // as one Jami share.
+    // through the Jami share, in the order of marking (the set keeps it), which a badge shows.
     // Keyed by message id so an edit, which can replace the Interaction object, keeps the mark.
     private val selectedKeys = LinkedHashSet<String>()
     var isSelecting = false
@@ -325,63 +325,68 @@ class ConversationAdapter(
         isSelecting = false
         val keys = selectedKeys.toSet()
         selectedKeys.clear()
-        mInteractions.forEachIndexed { i, it -> if (selectionKey(it) in keys) notifyItemChanged(i) }
+        mInteractions.forEachIndexed { i, it -> if (selectionKey(it) in keys) notifyItemChanged(i, MARK) }
         conversationFragment.onMessageSelectionChanged(false, 0)
     }
 
     /**
-     * The share intent for the selection, for the in-app share picker (ShareActivity). Texts only
-     * go as one EXTRA_TEXT, one paragraph per message, exactly like the single-message share.
-     * With files they go as SEND_MULTIPLE: every file a clip item, in conversation order, and the
-     * texts joined into one more text item. getShareItems reads clipData, not EXTRA_STREAM.
+     * The share intent for the selection, for the in-app share picker (ShareActivity): every message a
+     * clip item of its own, a file by its address and a text by its words, in the order in which they
+     * were marked. getShareItems reads the clip in this order, and SkSendActivity sends it so.
      */
     fun selectionShareIntent(context: Context): Intent? {
-        val selected = mInteractions.filter { isSelectable(it) && selectionKey(it) in selectedKeys }
-        if (selected.isEmpty()) return null
-        val text = selected.filterIsInstance<TextMessage>()
-            .mapNotNull { it.body?.trim() }
-            .joinToString("\n\n")
-        val files = selected.filterIsInstance<DataTransfer>()
-        val intent = Intent().setClass(context, ShareActivity::class.java)
-        if (files.isEmpty())
-            return intent.setAction(Intent.ACTION_SEND)
-                .putExtra(Intent.EXTRA_TEXT, text)
-                .setType("text/plain")
-        val uris = ArrayList<Uri>()
+        val byKey = mInteractions.filter { isSelectable(it) }.associateBy { selectionKey(it) }
         val types = ArrayList<String>()
-        for (file in files) {
-            val path = presenter.deviceRuntimeService.getConversationPath(file)
-            uris.add(getUriForFile(context, path, file.displayName))
-            types.add(AndroidFileUtils.getMimeType(file.displayName))
+        val items = selectedKeys.mapNotNull { byKey[it] }.mapNotNull { message ->
+            if (message is DataTransfer) {
+                types.add(AndroidFileUtils.getMimeType(message.displayName))
+                ClipData.Item(getUriForFile(context, presenter.deviceRuntimeService.getConversationPath(message), message.displayName))
+            } else message.body?.trim()?.takeIf { it.isNotEmpty() }?.let { types.add("text/plain"); ClipData.Item(it) }
         }
-        val clip = ClipData.newRawUri(null, uris[0])
-        for (i in 1 until uris.size) clip.addItem(ClipData.Item(uris[i]))
-        if (text.isNotEmpty()) clip.addItem(ClipData.Item(text))
+        if (items.isEmpty()) return null
         val type = when {
             types.all { it == types[0] } -> types[0]
             types.all { it.startsWith("image/") } -> "image/*"
             types.all { it.startsWith("video/") } -> "video/*"
             else -> "*/*"
         }
-        intent.action = Intent.ACTION_SEND_MULTIPLE
-        intent.type = type
-        intent.clipData = clip
-        intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        return intent
+        return Intent(Intent.ACTION_SEND_MULTIPLE).setClass(context, ShareActivity::class.java).sharedInside().apply {
+            this.type = type
+            clipData = ClipData(null, arrayOf(type), items[0]).apply { items.drop(1).forEach { addItem(it) } }
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
     }
 
-    // Multi-select mark: a translucent wash of the menu border colour over the whole row.
+    // Multi-select mark: a translucent wash of the menu border colour over the whole row, and the number
+    // of the message beside its bubble.
     private fun applySelectionMark(viewHolder: ConversationViewHolder, interaction: Interaction) {
-        viewHolder.itemView.foreground = if (isSelecting && selectionKey(interaction) in selectedKeys)
-            ColorDrawable(ColorUtils.setAlphaComponent(
-                ColorPrefs.getColor(viewHolder.itemView.context, ColorPrefs.MENU_BORDER), 0x55))
-        else null
+        val number = if (isSelecting) selectedKeys.indexOf(selectionKey(interaction)) + 1 else 0
+        val row = viewHolder.itemView as ViewGroup
+        row.foreground = if (number == 0) null else {
+            val bubble = when (viewHolder.type.transferType) {
+                MessageType.TransferType.IMAGE -> viewHolder.mImage
+                MessageType.TransferType.VIDEO -> viewHolder.video
+                MessageType.TransferType.AUDIO -> viewHolder.mAudioInfoLayout
+                MessageType.TransferType.FILE -> viewHolder.mFileInfoLayout
+                else -> viewHolder.mMessageBubble
+            }
+            val rtl = row.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+            cx.ring.sk.SkMarkBadge(row, bubble, right = interaction.isIncoming != rtl, number, ColorUtils.setAlphaComponent(
+                ColorPrefs.getColor(row.context, ColorPrefs.MENU_BORDER), 0x55))
+        }
+    }
+
+    /** Only the mark of the row is drawn anew, so that no picture blinks when the numbers move up. */
+    override fun onBindViewHolder(holder: ConversationViewHolder, position: Int, payloads: MutableList<Any>) {
+        val message = mInteractions.getOrNull(position)
+        if (message != null && payloads.isNotEmpty() && payloads.all { it === MARK }) applySelectionMark(holder, message)
+        else super.onBindViewHolder(holder, position, payloads)
     }
 
     private fun notifySelectionChanged(interaction: Interaction) {
-        val index = mInteractions.indexOf(interaction)
-        if (index >= 0) notifyItemChanged(index)
+        // taking one back moves the numbers of the later ones up
+        val changed = selectionKey(interaction)
+        mInteractions.forEachIndexed { i, it -> selectionKey(it).let { key -> if (key == changed || key in selectedKeys) notifyItemChanged(i, MARK) } }
         conversationFragment.onMessageSelectionChanged(true, selectedKeys.size)
     }
 
@@ -1635,6 +1640,7 @@ class ConversationAdapter(
                 try {
                     val intent = Intent(Intent.ACTION_SEND)
                         .setClass(context, ShareActivity::class.java)
+                        .sharedInside()
                     if (interaction is DataTransfer) {
                         val path = presenter.deviceRuntimeService.getConversationPath(interaction)
                         val uri = getUriForFile(context, path, interaction.displayName)
@@ -2972,6 +2978,8 @@ class ConversationAdapter(
         MessageGrouping.isSeqBreak(first, second, threadRootId)
 
     companion object {
+        /** The change of a mark, and of nothing else in the row. */
+        private val MARK = Any()
         internal fun showsReplyPreview(replyToId: String?, threadRootId: String?): Boolean =
             replyToId != null && replyToId != threadRootId
 

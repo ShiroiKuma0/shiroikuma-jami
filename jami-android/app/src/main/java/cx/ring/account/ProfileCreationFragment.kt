@@ -45,7 +45,7 @@ class ProfileCreationFragment : BaseSupportFragment<ProfileCreationPresenter, Pr
     private var binding: FragAccProfileCreateBinding? = null
 
     private val pickProfilePicture =
-        registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        registerForActivityResult(cx.ring.sk.SkPickMedia(R.string.sk_fd_for_profile)) { uri ->
             if (uri != null)
                 presenter.photoUpdated(loadBitmap(requireContext(), uri).map { it })
         }

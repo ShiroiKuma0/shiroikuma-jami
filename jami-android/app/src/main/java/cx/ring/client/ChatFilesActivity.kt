@@ -122,7 +122,7 @@ class ChatFilesActivity : AppCompatActivity() {
         JamiApplication.instance?.startDaemon(this)
         setContentView(buildUi())
         fileSaver = registerForActivityResult(
-            ActivityResultContracts.CreateDocument("application/octet-stream")
+            cx.ring.sk.SkSaveFile("application/octet-stream", R.string.sk_fd_for_received)
         ) { uri: Uri? ->
             val source = pendingSave
             pendingSave = null

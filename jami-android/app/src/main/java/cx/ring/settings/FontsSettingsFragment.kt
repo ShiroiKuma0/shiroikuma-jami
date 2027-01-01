@@ -190,7 +190,7 @@ class FontsSettingsFragment : Fragment() {
     private var container: LinearLayout? = null
     private var pendingCategory: String? = null
 
-    private val pickFont = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+    private val pickFont = registerForActivityResult(cx.ring.sk.SkOpenFile(R.string.sk_fd_kind_font, listOf("ttf", "otf", "ttc"))) { uri: Uri? ->
         val cat = pendingCategory
         pendingCategory = null
         uri ?: return@registerForActivityResult
@@ -210,7 +210,7 @@ class FontsSettingsFragment : Fragment() {
     }
 
     /** Settings → Diagnostics → Export: the SAF directory picker (2026-11-03). */
-    private val pickDiagExportTree = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree: Uri? ->
+    private val pickDiagExportTree = registerForActivityResult(cx.ring.sk.SkPickDirectory(R.string.sk_fd_for_diag)) { tree: Uri? ->
         tree ?: return@registerForActivityResult
         val app = context?.applicationContext ?: return@registerForActivityResult
         cx.ring.utils.DiagFiles.setExportTree(app, tree)
@@ -381,7 +381,10 @@ class FontsSettingsFragment : Fragment() {
         }
         for (sec in SkSection.entries) {
             val look = ROLE_LOOK[sec] ?: (SkGlyph.DROP to SkRole.SECTION_BASE)
-            list += UiSection("r:" + sec.name, sec.displayTitle(requireContext()), look.first, look.second, false) { c -> addRoleRows(c, sec) }
+            list += UiSection("r:" + sec.name, sec.displayTitle(requireContext()), look.first, look.second, false) { c ->
+                if (sec == SkSection.SEARCH) addTagListRow(c)
+                addRoleRows(c, sec)
+            }
         }
         list += UiSection("maintenance", getString(R.string.sk_set_sec_maintenance), SkGlyph.RESET, SkRole.SECTION_WARNING, false) { addMaintenanceSection(it) }
         val known = list.associateBy { it.key }
@@ -1096,6 +1099,32 @@ class FontsSettingsFragment : Fragment() {
         c.addView(box)
     }
 
+    /** The tag list that 白い熊's apps share, for the search of the file dialog. */
+    private val pickTagList = registerForActivityResult(cx.ring.sk.SkOpenFile(R.string.sk_fd_kind_org, listOf("org"))) { uri: Uri? ->
+        val ctx = context ?: return@registerForActivityResult
+        val path = cx.ring.sk.SkDisk.path(uri)?.path
+        if (path != null) { cx.ring.sk.SkTagStore.store(ctx, path); rebuild() }
+        else if (uri != null) Flash.show(ctx, getString(R.string.generic_error), Toast.LENGTH_LONG)
+    }
+
+    private fun addTagListRow(c: LinearLayout) {
+        val ctx = requireContext()
+        val path = cx.ring.sk.SkTagStore.path(ctx)
+        fun place() = matchWrap().apply { leftMargin = dp(72f); rightMargin = dp(16f); bottomMargin = dp(6f) }
+        val (row, _) = actionRow(getString(R.string.sk_tag_list), path.ifEmpty { getString(R.string.sk_tag_list_none) },
+            glyph = SkGlyph.DIRECTORY) { pickTagList.launch(arrayOf("*/*")) }
+        c.addView(row, place())
+        if (path.isNotEmpty()) {
+            val (none, _) = actionRow(getString(R.string.sk_tag_list_clear), opens = false, glyph = SkGlyph.RESET, danger = true) {
+                cx.ring.sk.SkTagStore.store(ctx, ""); rebuild()
+            }
+            c.addView(none, place())
+        }
+        c.addView(TextView(ctx).apply {
+            setText(R.string.sk_tag_list_note); setTextColor(dim); setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+        }, place())
+    }
+
     private fun exportDiagData() {
         val ctx = requireContext()
         if (cx.ring.utils.DiagFiles.files(ctx).isEmpty()) {
@@ -1103,7 +1132,8 @@ class FontsSettingsFragment : Fragment() {
         }
         val tree = cx.ring.utils.DiagFiles.getExportTree(ctx)
         val initial = runCatching {
-            if (tree != null) android.provider.DocumentsContract.buildDocumentUriUsingTree(tree,
+            if (tree?.scheme == "file") tree
+            else if (tree != null) android.provider.DocumentsContract.buildDocumentUriUsingTree(tree,
                 android.provider.DocumentsContract.getTreeDocumentId(tree))
             else null
         }.getOrNull() ?: android.provider.DocumentsContract.buildDocumentUri(
@@ -1574,6 +1604,18 @@ class FontsSettingsFragment : Fragment() {
             Flash.show(ctx, ctx.getString(R.string.sk_set_auto_token_regenerated), Toast.LENGTH_LONG)
         }.first)
         autoBox.addView(tokenBox)
+        // The chats that other apps may share into directly; taking one off revokes it.
+        val given = cx.ring.sk.SkChatTargets.given(ctx)
+        if (given.isNotEmpty()) autoBox.addView(actionRow(getString(R.string.sk_target_given), getString(R.string.sk_target_given_note, given.size), glyph = SkGlyph.LIST) {
+            cx.ring.utils.PickListDialog.show(ctx, getString(R.string.sk_target_given),
+                given.map { cx.ring.utils.PickListDialog.Item(it.label, null, null, it) }) { item ->
+                val g = item.payload as cx.ring.sk.SkChatTargets.Given
+                cx.ring.utils.DialogTheme.builder(ctx).setTitle(g.label).setMessage(R.string.sk_target_revoke_note)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.sk_target_revoke) { _, _ -> cx.ring.sk.SkChatTargets.revoke(ctx, g.token); rebuild() }
+                    .show().let { cx.ring.utils.DialogTheme.theme(it, ctx, destructive = true) }
+            }
+        }.first)
         autoBox.addView(actionRow(getString(R.string.sk_set_auto_details), glyph = SkGlyph.INFO) {
             (parentFragment as? SettingsFragment)?.goToAutomationSettings()
         }.first)
@@ -1910,80 +1952,8 @@ class FontsSettingsFragment : Fragment() {
 
     private fun showColorPicker(role: ColorRole) {
         val ctx = context ?: return
-        val initial = roleColor(role.key)
-        // channels: 0=alpha 1=red 2=green 3=blue
-        val ch = intArrayOf(Color.alpha(initial), Color.red(initial), Color.green(initial), Color.blue(initial))
-        fun current() = Color.argb(ch[0], ch[1], ch[2], ch[3])
-
-        val box = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20f), dp(8f), dp(20f), 0)
-        }
-        val preview = View(ctx).apply {
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56f))
-            background = swatch(initial)
-        }
-        box.addView(preview)
-
-        var updating = false
-        val hexInput = EditText(ctx).apply {
-            setText(hex(initial)); hint = "#AARRGGBB"
-            inputType = InputType.TYPE_CLASS_TEXT
-            setPadding(0, dp(10f), 0, dp(2f))
-        }
-        box.addView(hexInput)
-
-        val names = arrayOf(ctx.getString(R.string.sk_set_col_alpha), ctx.getString(R.string.sk_set_col_red),
-            ctx.getString(R.string.sk_set_col_green), ctx.getString(R.string.sk_set_col_blue))
-        val labels = arrayOfNulls<TextView>(4)
-        val bars = arrayOfNulls<SeekBar>(4)
-
-        fun syncPreviewAndLabels() {
-            preview.background = swatch(current())
-            for (i in 0..3) labels[i]?.text = "${names[i]}:  ${ch[i]}"
-        }
-        for (i in 0..3) {
-            labels[i] = miniLabel("${names[i]}:  ${ch[i]}").also { box.addView(it) }
-            bars[i] = SeekBar(ctx).apply {
-                max = 255; progress = ch[i]
-                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                    override fun onProgressChanged(sb: SeekBar, p: Int, fromUser: Boolean) {
-                        if (!fromUser) return
-                        ch[i] = p
-                        labels[i]?.text = "${names[i]}:  $p"
-                        preview.background = swatch(current())
-                        updating = true
-                        hexInput.setText(hex(current())); hexInput.setSelection(hexInput.text.length)
-                        updating = false
-                    }
-                    override fun onStartTrackingTouch(sb: SeekBar) {}
-                    override fun onStopTrackingTouch(sb: SeekBar) {}
-                })
-            }.also { box.addView(it) }
-        }
-        hexInput.addTextChangedListener(object : android.text.TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-            override fun afterTextChanged(s: android.text.Editable?) {
-                if (updating) return
-                var x = s.toString().trim()
-                if (x.isNotEmpty() && !x.startsWith("#")) x = "#$x"
-                val parsed = try { Color.parseColor(x) } catch (e: Exception) { null } ?: return
-                ch[0] = Color.alpha(parsed); ch[1] = Color.red(parsed); ch[2] = Color.green(parsed); ch[3] = Color.blue(parsed)
-                updating = true
-                for (i in 0..3) bars[i]?.progress = ch[i]
-                updating = false
-                syncPreviewAndLabels()
-            }
-        })
-
-        cx.ring.utils.DialogTheme.builder(ctx)
-            .setTitle(role.label)
-            .setView(box)
-            .setPositiveButton(android.R.string.ok) { _, _ -> ColorPrefs.setColor(ctx, role.key, current()); rebuild() }
-            .setNeutralButton(ctx.getString(R.string.sk_set_default_value)) { _, _ -> ColorPrefs.reset(ctx, role.key); rebuild() }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show().let { cx.ring.utils.DialogTheme.theme(it, ctx) }
+        cx.ring.sk.SkColorPicker.show(ctx, role.label, roleColor(role.key),
+            onDefault = { ColorPrefs.reset(ctx, role.key); rebuild() }) { ColorPrefs.setColor(ctx, role.key, it); rebuild() }
     }
 
     private companion object {
@@ -2019,6 +1989,8 @@ class FontsSettingsFragment : Fragment() {
             SkSection.TEXT to (SkGlyph.TEXT to SkRole.SECTION_WORDS),
             SkSection.BUTTONS to (SkGlyph.DOT to SkRole.SECTION_CONTROLS),
             SkSection.DIALOGS to (SkGlyph.OPEN to SkRole.SECTION_REACH),
+            SkSection.FILES to (SkGlyph.OPEN to SkRole.SECTION_FRAME),
+            SkSection.SEARCH to (SkGlyph.EYE to SkRole.SECTION_WORDS),
             SkSection.SWITCHES to (SkGlyph.TOGGLE to SkRole.SECTION_CONTROLS),
             SkSection.MENUS to (SkGlyph.LIST to SkRole.SECTION_REACH),
             SkSection.MARKS to (SkGlyph.CHECK to SkRole.SECTION_CONTROLS),
@@ -2037,7 +2009,7 @@ class FontsSettingsFragment : Fragment() {
             "g:Invitations", "g:Top bar", "g:Settings", "g:Account list", "g:Presence dots (chat list)",
             "g:Flashes (toasts)", "g:Status & indicators", "g:Connectivity help page",
             "g:Connection monitor", "g:Launcher shortcuts",
-            "r:FOUNDATION", "r:TEXT", "r:BUTTONS", "r:DIALOGS", "r:SWITCHES", "r:MENUS", "r:MARKS",
+            "r:FOUNDATION", "r:TEXT", "r:BUTTONS", "r:DIALOGS", "r:FILES", "r:SEARCH", "r:SWITCHES", "r:MENUS", "r:MARKS",
             "r:LISTS", "r:FIELDS", "r:BARS", "r:CALLS", "r:PAGES",
             "maintenance",
         )
@@ -2047,6 +2019,7 @@ class FontsSettingsFragment : Fragment() {
 
     private fun queryName(uri: Uri): String? {
         val c = context ?: return null
+        if (uri.scheme == "file") return uri.lastPathSegment
         c.contentResolver.query(uri, null, null, null, null)?.use { cur ->
             val idx = cur.getColumnIndex(OpenableColumns.DISPLAY_NAME)
             if (idx >= 0 && cur.moveToFirst()) return cur.getString(idx)

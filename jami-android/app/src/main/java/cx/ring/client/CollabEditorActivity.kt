@@ -129,7 +129,7 @@ class CollabEditorActivity : AppCompatActivity() {
     private data class Alignment(val style: String, val label: Int, val icon: Int)
 
     private val pickImage = registerForActivityResult(
-        ActivityResultContracts.PickVisualMedia()
+        cx.ring.sk.SkPickMedia(R.string.sk_fd_for_document)
     ) { uri -> if (uri != null) attachImage(uri) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -1131,11 +1131,11 @@ class CollabEditorActivity : AppCompatActivity() {
         }
         try {
             val uri = ContentUri.getUriForFile(this, file)
-            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+            cx.ring.sk.SkShare.show(this, Intent(Intent.ACTION_SEND).apply {
                 putExtra(Intent.EXTRA_STREAM, uri)
                 type = MIME_TYPES[format.extension] ?: "text/plain"
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }, null))
+            })
         } catch (e: Exception) {
             Log.e(TAG, "export", e)
             showMessage(R.string.collab_export_error)

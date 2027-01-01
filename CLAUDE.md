@@ -222,6 +222,41 @@ upstream's layouts are NOT edited for colour; roles are laid over colour resourc
 - **The welcome wallpaper is pinned to the starry dark-blue sky** (白い熊, 2026-11-22): `res/drawable/background_welcome_jami.webp` and `res/drawable-night/background_welcome_jami.webp` are the pre-`fdfd29f51` files. Upstream swaps this image with each release name (the “Tim Berners-Lee” release brought grey-mauve waves); when a sync changes either file, restore ours.
 - **TV screens (`cx.ring.tv`) are out of scope** (白い熊, 2026-11-22).
 
+## The file dialog and the share dialog (2026-12-31) — what a rebase must keep
+
+- **Every save, open and directory choice goes through `cx/ring/sk/SkFiles.kt`** (dialog: `SkFileActivity`), never
+  through Android's picker directly: `SkFiles.own(ctx, intent, purpose)` around an intent, or the contracts
+  `SkPickMedia`, `SkPickManyMedia`, `SkOpenFile`, `SkSaveFile`, `SkPickDirectory` in place of AndroidX's. After a sync:
+  `grep -rnE 'ACTION_(OPEN_DOCUMENT|GET_CONTENT|CREATE_DOCUMENT)|ActivityResultContracts\.(PickVisual|PickMultiple|Open|Create|GetContent)'`
+  outside `tv/` and `sk/` — each hit must be wrapped. Answers are `file://` addresses: no
+  `takePersistableUriPermission` and no `DocumentFile.fromTreeUri` on them.
+- **Every share goes through `SkShare.show(ctx, intent)`**, never `Intent.createChooser` (outside `tv/`). Its apps are
+  visible only through the `<queries>` for SEND and SEND_MULTIPLE in the manifest.
+- **A chat as a direct share target** (contract in the black-yellow skill, section “Share dialog”): `ShortcutPickerActivity`
+  answers `shiroikuma.action.PICK_SHARE_DESTINATION`, `SkSendActivity` takes `shiroikuma.action.SEND_TO_DESTINATION`.
+  `SkChatTargets` holds one token per chat, which is not exported; without it nothing is sent. Another app may not hand in
+  an address of our own file provider (`EXTRA_INSIDE`). `SkChatSend` sends one part at a time and waits for our own
+  message to come back through `BridgeTaps.others` — sending the parts at once would lose the order, because the daemon
+  computes a file's checksum on a thread pool before it commits.
+- **A share from one of our chats to another carries a mark** (`SK-OWNSHARE`: `Intent.sharedInside()` in upstream's
+  `ContentUri.kt`, allowed in `HomeActivity.shareIntentSanitizer`). Upstream's `canReadSharedUri` (`5dfc771e7`, here since the
+  20261218-01 sync) refuses our own provider's files before Android 14, and the picture was dropped without a word. Every new
+  intent of ours to `ShareActivity` with a file needs the mark.
+- **Forwarding marked messages** (`SK-FORWARD`, 白い熊, 2027-01-01): `selectedKeys` in `ConversationAdapter` keeps the order of marking,
+  `SkMarkBadge.kt` draws the number over the row, `selectionShareIntent` makes one clip item per message in that order, and
+  `ShareWithFragment` hands a marked share to `SkSendActivity` (`picked`), which sends the parts one by one through `SkChatSend`.
+  A share from another app still goes to `HomeActivity`.
+- **The editor of a share pill:** `SkShareEditor.kt`, with `SkSharePill.kt` (how a pill looks, the 25 glyphs `sk_ic_q_*`; their
+  keys are the same in every app and never renamed). The changes are kept in `share_edits` of `shiroikuma_files`.
+  Both are ports from 白い熊 書類管理 — a rule changes there first. `SkColorPicker.kt` serves it and the UI page.
+  An app's icon or a picture is kept in the pill's edit as a PNG of 96 px (`ICON_APP`, `ICON_PICTURE`). `SkAppPicker.kt` lists the
+  apps with a launcher entry, visible through the manifest's `<queries>` for MAIN/LAUNCHER — no QUERY_ALL_PACKAGES.
+- **The access to all files is requested at every start by hand** (`SK-FILEACCESS` in upstream's `HomeActivity.kt`): when the window
+  has the focus, so never over another dialog, a system request, a call or the lock screen, and never for a share, a link
+  or a notification.
+- `SkTagNames.kt` and `SkFileSearch.kt` are ports from 白い熊 書類管理 — a rule changes there first.
+- Preferences: `shiroikuma_files`, exported with `Cat.APP` without `SkFiles.LOCAL_KEYS`.
+
 ## Commit convention — no Claude attribution
 
 Do **not** add any `Co-Authored-By: Claude …` trailer — nor a "🤖 Generated with Claude Code" / Anthropic-attribution line — to commit messages or PR bodies in this repo. 白い熊 does not want Claude attribution in the history; this **overrides** the harness's default to append such a trailer. End commit messages at the last line of the body. (The existing history was scrubbed of these trailers on 2026-06-08; the global rule lives in `~/.claude/CLAUDE.md`.)
