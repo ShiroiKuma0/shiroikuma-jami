@@ -569,7 +569,6 @@
     <string name="feed_write_post">投稿を書く</string>
     <string name="feed_write_comment">コメントを書く</string>
     <string name="feed_comment">コメント</string>
-    <string name="feed_reply">返信</string>
     <string name="feed_react">投稿にリアクション</string>
     <string name="feed_comments_expanded">コメントを展開しました</string>
     <string name="feed_comments_collapsed">コメントを折りたたみました</string>
