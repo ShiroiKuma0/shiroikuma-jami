@@ -187,7 +187,10 @@ r bash -c 'd=daemon/contrib/build-aarch64-linux-android; [ -n "$SK_OTHERS" ] || 
   for pkg in $SK_OTHERS; do echo ">>> rebuilding contrib $pkg"; make -C "$d" ".$pkg" || echo ">>> contrib $pkg FAILED"; done'
 
 # pjproject stuck-epoll eviction (idempotent; submodule, not committed — see "The daemon-contrib fix" section)
-r bash -c 'cp patches/pjproject-evict-stuck-epoll-sockets.patch daemon/contrib/src/pjproject/; grep -q pjproject-evict-stuck-epoll-sockets.patch daemon/contrib/src/pjproject/rules.mak || sed -i "s|\t\$(APPLY) \$(SRC)/pjproject/0001-android.patch|\t\$(APPLY) \$(SRC)/pjproject/0001-android.patch\n\t\$(APPLY) \$(SRC)/pjproject/pjproject-evict-stuck-epoll-sockets.patch|" daemon/contrib/src/pjproject/rules.mak'
+# ANCHOR (2027-01-01): the line is put before $(UPDATE_AUTOCONFIG), i.e. after upstream's own patches. It used to
+# hang on upstream's 0001-android.patch, which the 20261230-01 daemon (pjproject 2.18) deleted — the sed would
+# then have matched nothing and the whole pjproject chain would have been dropped without a word.
+r bash -c 'cp patches/pjproject-evict-stuck-epoll-sockets.patch daemon/contrib/src/pjproject/; grep -q pjproject-evict-stuck-epoll-sockets.patch daemon/contrib/src/pjproject/rules.mak || sed -i "s|^\t\$(UPDATE_AUTOCONFIG)|\t\$(APPLY) \$(SRC)/pjproject/pjproject-evict-stuck-epoll-sockets.patch\n&|" daemon/contrib/src/pjproject/rules.mak'
 r bash -c 'd=daemon/contrib/build-aarch64-linux-android; if [ -d "$d/pjproject" ] && ! grep -q "SK-EPOLLQUIET" "$d/pjproject/pjlib/src/pj/ioqueue_epoll.c"; then (cd "$d/pjproject" && patch -flp1) < patches/pjproject-evict-stuck-epoll-sockets.patch; fi'
 
 # pjnath rate-limit for a permanently-erroring STUN socket (SK-RXERR). Guard: SK_RX_ERR_LOG_EVERY.
@@ -495,6 +498,19 @@ sk_contrib_ok() {
   fi
   for pkg in pjproject opendht dhtnet $SK_OTHERS; do
     [ -f "$d/.$pkg" ] || { echo -e "\033[1;31m>>> contrib $pkg has NO build stamp — it did not build\033[0m"; bad=1; }
+  done
+  # Every patch of ours must be NAMED in its package's rules.mak, and the last of each chain must be in the
+  # extracted tree (2027-01-01). A sed whose anchor line upstream removed changes nothing, rejects nothing and
+  # leaves a good stamp: the package is then built without our patches.
+  local f
+  for pkg in pjproject opendht dhtnet; do
+    for f in patches/$pkg-*.patch; do
+      grep -q "^[[:space:]]*\$(APPLY).*/$(basename "$f")\$" "daemon/contrib/src/$pkg/rules.mak" || { echo -e "\033[1;31m>>> $(basename "$f") is not in $pkg/rules.mak\033[0m"; bad=1; }
+    done
+  done
+  for f in pjproject/pjlib/src/pj/ioqueue_epoll.c:SK-EPOLLQUIET pjproject/pjnath/src/pjnath/stun_sock.c:SK_RX_ERR_LOG_EVERY \
+           pjproject/pjlib/src/pj/ioqueue_epoll.c:SK-DIAGGATE opendht/src/dht.cpp:SK-DIAGGATE dhtnet/src/connectionmanager.cpp:SK-DIAGGATE; do
+    grep -q "${f#*:}" "$d/${f%%:*}" 2>/dev/null || { echo -e "\033[1;31m>>> ${f#*:} is missing from $d/${f%%:*}\033[0m"; bad=1; }
   done
   [ "$bad" = 0 ]
 }
