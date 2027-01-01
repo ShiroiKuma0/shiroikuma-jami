@@ -231,7 +231,7 @@ class SecurityAccountFragment : BasePreferenceFragment<SecurityAccountPresenter>
         // To search for all documents available via installed storage providers,
         // it would be "*/*".
         intent.type = "*/*"
-        startActivityForResult(intent, requestCodeToSet)
+        startActivityForResult(cx.ring.sk.SkFiles.own(requireContext(), intent, R.string.sk_fd_for_certificate), requestCodeToSet)
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {

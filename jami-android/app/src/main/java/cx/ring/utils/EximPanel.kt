@@ -119,7 +119,7 @@ object EximPanel {
             setTextColor(YELLOW)
             skRowIcon(cx.ring.sk.SkGlyph.DIRECTORY, cx.ring.sk.SkIconRole.SHARE)
         }
-        val folderBox = boxed(ctx) { pickFolder(ctx, app) { refresh(ctx, app) } }.apply {
+        val folderBox = boxed(ctx) { pickDirectory(ctx, app) { refresh(ctx, app) } }.apply {
             addView(caption(ctx, ctx.getString(R.string.sk_exim_folder_label), pad = false))
             addView(folderText)
         }
@@ -485,74 +485,23 @@ object EximPanel {
 
     // --- pickers ---------------------------------------------------------------------------------
 
+    private fun directory(app: Context): File =
+        File(SettingsExport.getDirPath(app)).let { if (it.isDirectory) it else File(ROOT) }
+
     private fun pickArchive(ctx: Context, app: Context, onPicked: (File) -> Unit) {
-        val local = SettingsExport.directExports(app)
-        if (local.isEmpty()) {
-            showDone(ctx, ctx.getString(R.string.sk_exim_no_backups_title),
-                ctx.getString(R.string.sk_exim_no_backups_body, SettingsExport.getDirPath(app)))
-            return
-        }
-        val labels = local.map { "${it.name}  (${ChatArchive.human(it.length())})" }
-        DialogTheme.builder(ctx)
-            .setTitle(R.string.sk_exim_pick_backup)
-            .setItems(labels.toTypedArray()) { _, which -> onPicked(local[which]) }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show().let { DialogTheme.theme(it, ctx) }
+        if (!SettingsExport.hasAllFilesAccess()) { current?.let { guard(ctx, it) }; return }
+        cx.ring.sk.SkFiles.ask(ctx, Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*"),
+            R.string.sk_fd_kind_backup, listOf("zip"), directory(app), onPicked)
     }
 
-    private fun pickFolder(ctx: Context, app: Context, onChanged: () -> Unit) {
-        if (!SettingsExport.hasAllFilesAccess()) {
-            current?.let { guard(ctx, it) }
-            return
-        }
-        val start = File(SettingsExport.getDirPath(app)).let { if (it.isDirectory) it else File(ROOT) }
-        browse(ctx, start) { dir ->
+    private fun pickDirectory(ctx: Context, app: Context, onChanged: () -> Unit) {
+        if (!SettingsExport.hasAllFilesAccess()) { current?.let { guard(ctx, it) }; return }
+        cx.ring.sk.SkFiles.ask(ctx, Intent(Intent.ACTION_OPEN_DOCUMENT_TREE),
+            R.string.sk_fd_for_backup, start = directory(app)) { dir ->
             SettingsExport.setDirPath(app, dir.absolutePath)
             onChanged()
             Flash.show(ctx, ctx.getString(R.string.sk_exim_folder_set, dir.absolutePath))
         }
-    }
-
-    /**
-     * Plain-path folder browser. The chosen path is what the engine actually writes to — no
-     * document URI in between, which is what made the old picker look like it did nothing.
-     *
-     * "Use this folder" is a button, not the first row of the list: as a row it sat above the
-     * folders and read like just another destination. Cancel left, confirm right.
-     */
-    private fun browse(ctx: Context, dir: File, onPick: (File) -> Unit) {
-        val subs = dir.listFiles()?.filter { it.isDirectory && !it.isHidden }?.sortedBy { it.name }
-            ?: emptyList()
-        val list = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(ctx, 12f), dp(ctx, 8f), dp(ctx, 12f), dp(ctx, 8f))
-        }
-        var dialog: AlertDialog? = null
-        fun row(label: String, target: File) = TextView(ctx).apply {
-            text = label
-            setTextColor(YELLOW)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-            setPadding(dp(ctx, 8f), dp(ctx, 12f), dp(ctx, 8f), dp(ctx, 12f))
-            minHeight = dp(ctx, 48f)
-            isClickable = true
-            skRowIcon(cx.ring.sk.SkGlyph.DIRECTORY, cx.ring.sk.SkIconRole.SHARE)
-            setOnClickListener {
-                dialog?.dismiss()
-                browse(ctx, target, onPick)
-            }
-        }
-        val parent = dir.parentFile
-        if (parent != null && dir.absolutePath != ROOT && dir.absolutePath.startsWith(ROOT))
-            list.addView(row("..", parent))
-        if (subs.isEmpty()) list.addView(caption(ctx, ctx.getString(R.string.sk_exim_no_subfolders)))
-        for (s in subs) list.addView(row(s.name, s))
-
-        dialog = DialogTheme.builder(ctx)
-            .setTitle(dir.absolutePath)
-            .setView(ScrollView(ctx).apply { addView(list) })
-            .setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(R.string.sk_exim_use_folder) { _, _ -> onPick(dir) }
-            .show().let { DialogTheme.theme(it, ctx) }
     }
 
     // --- result dialogs ---------------------------------------------------------------------------

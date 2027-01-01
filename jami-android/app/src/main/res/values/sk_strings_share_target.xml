@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 白い熊 fork: chats as direct share targets, and the window that sends into one. -->
+<resources>
+    <string name="sk_target_group">%1$s (group)</string>
+    <string name="sk_target_here">A chat in this app</string>
+    <string name="sk_target_add">Add</string>
+    <string name="sk_target_protected">This contact is protected. Its name and picture will show in the share dialog. Change them?</string>
+    <string name="sk_target_given">Chats for direct sharing</string>
+    <string name="sk_target_given_note">%1$d chosen. Only these chats can be shared into directly.</string>
+    <string name="sk_target_revoke">Revoke</string>
+    <string name="sk_target_revoke_note">Direct sharing into this chat ends. The pill in the other app stays, but it leads to the ordinary share screen until the chat is chosen again.</string>
+    <string name="sk_send_title">Send</string>
+    <string name="sk_send_send">Send</string>
+    <string name="sk_send_message">Message (optional)</string>
+    <string name="sk_send_message_first">Send the message first</string>
+    <string name="sk_send_starting">Starting…</string>
+    <string name="sk_send_copying">Copying…</string>
+    <string name="sk_send_sending">Sending…</string>
+    <string name="sk_send_of" translatable="false">%1$d/%2$d</string>
+    <string name="sk_send_sent">Sent: it is in the chat on this phone.</string>
+    <string name="sk_send_failed">Not sent, missing in the chat:</string>
+    <string name="sk_send_gone">This chat is no longer available for direct sharing. Choose where to send.</string>
+    <string name="sk_send_off">The account “%1$s” is switched off.</string>
+    <string name="sk_send_not_ready">The chat could not be opened.</string>
+    <string name="sk_send_otherwise">Choose another chat</string>
+    <string name="sk_send_nothing">There is nothing to send.</string>
+    <string name="sk_share_edit">Edit…</string>
+    <string name="sk_share_editor_title">Edit share target</string>
+    <string name="sk_share_editor_reset">Reset</string>
+    <string name="sk_share_save">Save</string>
+    <string name="sk_share_send_to">Send to</string>
+    <string name="sk_share_name">Name</string>
+    <string name="sk_share_icon">Icon</string>
+    <string name="sk_share_color">Colour</string>
+    <string name="sk_share_own_colors">Own colours</string>
+    <string name="sk_share_color_frame">Colour the frame too</string>
+    <string name="sk_share_color_text">Colour the text too</string>
+    <string name="sk_share_exists">This destination has a pill already.</string>
+    <string name="sk_share_app_icon">App icon…</string>
+    <string name="sk_share_picture">Picture…</string>
+    <string name="sk_share_picture_for">The icon of the share target</string>
+    <string name="sk_share_picture_unreadable">The picture cannot be read.</string>
+    <string name="sk_app_title">Choose an app icon</string>
+    <string name="sk_app_search">Name or app ID</string>
+    <string name="sk_app_family">白い熊’s apps only</string>
+    <string name="sk_files_access_title">Access to all files</string>
+    <string name="sk_files_access_why">The app needs it to show your directories in its file dialog, to open and save files there, and to write backups and exports.</string>
+    <string name="sk_files_access_grant">Grant</string>
+    <string name="sk_files_access_later">Not now</string>
+    <plurals name="sk_send_files">
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d files</item>
+    </plurals>
+</resources>

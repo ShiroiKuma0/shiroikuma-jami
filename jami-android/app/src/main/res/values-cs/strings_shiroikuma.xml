@@ -30,9 +30,6 @@
     <string name="sk_cat_app">Nastavení Jami</string>
 
     <string name="sk_exim_loading">Načítání…</string>
-    <string name="sk_exim_pick_backup">Vyberte zálohu</string>
-    <string name="sk_exim_no_backups_title">Žádné zálohy</string>
-    <string name="sk_exim_no_backups_body">V adresáři %1$s nebyl nalezen žádný uložený ZIP.\nZměňte adresář, nebo nejprve zálohujte.</string>
     <string name="sk_exim_cant_restore_title">Nelze obnovit</string>
     <string name="sk_exim_cant_restore_body">V souboru %1$s nebyla nalezena záloha 白い熊 GNU Jami.</string>
     <string name="sk_exim_pick_cats_title">Vyberte, co obnovit</string>
@@ -41,8 +38,6 @@
     <string name="sk_exim_chat_texts_detail">%1$s — konverzací: %2$d, %3$s</string>
     <string name="sk_exim_chat_files_detail">%1$s — souborů: %2$d, %3$s</string>
 
-    <string name="sk_exim_no_subfolders">(žádné podadresáře)</string>
-    <string name="sk_exim_use_folder">✅ Použít tento adresář</string>
     <string name="sk_exim_folder_set">Adresář: %1$s</string>
 
     <string name="sk_exim_deleted_entry">Obnovit smazané konverzace  ⌫</string>

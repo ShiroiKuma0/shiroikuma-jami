@@ -78,7 +78,7 @@ class ExtensionsListSettingsFragment : Fragment(), ExtensionListItemListener {
                 val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
                 intent.addCategory(Intent.CATEGORY_OPENABLE)
                 intent.type = "*/*"
-                startActivityForResult(intent, ARCHIVE_REQUEST_CODE)
+                startActivityForResult(cx.ring.sk.SkFiles.own(requireContext(), intent, R.string.sk_fd_for_extension, listOf("jpl")), ARCHIVE_REQUEST_CODE)
             }
         }
         return binding!!.root

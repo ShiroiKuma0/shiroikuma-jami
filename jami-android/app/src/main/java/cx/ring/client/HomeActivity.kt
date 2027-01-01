@@ -130,6 +130,12 @@ class HomeActivity : AppCompatActivity(), ContactPickerFragment.OnContactedPicke
     private var mMigrationDialog: AlertDialog? = null
     private var mOverlayDialog: AlertDialog? = null                 // shiroikuma
     private var mOverlaySettingsOpened = false                      // shiroikuma
+    // SK-FILEACCESS: the request for the access to all files, once per start by hand
+    private var skFilesDialog: AlertDialog? = null
+    private var skFilesAnswered = false
+    private var skByHand = false
+    private var skAccountsKnown = false
+    private val skAskFiles = Runnable { askAllFilesAccess() }
     private val mDisposable = CompositeDisposable()
 
     private val conversationBackPressedCallback: OnBackPressedCallback =
@@ -180,6 +186,9 @@ class HomeActivity : AppCompatActivity(), ContactPickerFragment.OnContactedPicke
             savedInstanceState?.getBoolean(STATE_LOCAL_NETWORK_PROMPT_SHOWN) ?: false
         notifPermissionPromptShown =
             savedInstanceState?.getBoolean(STATE_NOTIF_PROMPT_SHOWN) ?: false
+
+        skFilesAnswered = savedInstanceState?.getBoolean(STATE_SK_FILES_ANSWERED) ?: false
+        skByHand = savedInstanceState?.getBoolean(STATE_SK_BY_HAND) ?: startedByHand(intent)
 
         JamiApplication.instance?.startDaemon(this)
 
@@ -387,12 +396,16 @@ class HomeActivity : AppCompatActivity(), ContactPickerFragment.OnContactedPicke
         super.onSaveInstanceState(outState)
         outState.putBoolean(STATE_LOCAL_NETWORK_PROMPT_SHOWN, localNetworkPermissionPromptShown)
         outState.putBoolean(STATE_NOTIF_PROMPT_SHOWN, notifPermissionPromptShown)
+        outState.putBoolean(STATE_SK_FILES_ANSWERED, skFilesAnswered)
+        outState.putBoolean(STATE_SK_BY_HAND, skByHand)
         outState.putString(STATE_PENDING_ACCOUNT_ID, pendingAccountId)
     }
 
     override fun onDestroy() {
         Log.d(TAG, "onDestroy")
         super.onDestroy()
+        window.decorView.removeCallbacks(skAskFiles)
+        skFilesDialog?.dismiss(); skFilesDialog = null
         mMigrationDialog?.apply {
             if (isShowing) dismiss()
             mMigrationDialog = null
@@ -408,7 +421,43 @@ class HomeActivity : AppCompatActivity(), ContactPickerFragment.OnContactedPicke
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        skByHand = startedByHand(intent)
         handleIntent(intent)
+    }
+
+    /** The icon of the app or a screen of our own, not a share, a link or a notification. */
+    private fun startedByHand(intent: Intent?): Boolean = intent?.action.let { it == null || it == Intent.ACTION_MAIN }
+
+    /**
+     * Another dialog of this screen, a system request, the lock screen and a call all take the focus of the
+     * window: with it back, the request for the files has its turn, and there is never more than one at a time.
+     */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        askFilesSoon(hasFocus)
+    }
+
+    private fun askFilesSoon(on: Boolean) {
+        window.decorView.removeCallbacks(skAskFiles)
+        if (on && !skFilesAnswered) window.decorView.postDelayed(skAskFiles, 400)
+    }
+
+    /** 白い熊, 2026-12-31: checked at every start of the app and, when missing, requested right there. */
+    private fun askAllFilesAccess() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || skFilesAnswered || !skByHand || !skAccountsKnown) return
+        if (isFinishing || mBinding == null || !hasWindowFocus() || skFilesDialog?.isShowing == true) return
+        if (cx.ring.sk.SkFiles.available()) return
+        if (getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked == true) return
+        skFilesDialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.sk_files_access_title)
+            .setMessage(R.string.sk_files_access_why)
+            .setPositiveButton(R.string.sk_files_access_grant) { _, _ ->
+                skFilesAnswered = true
+                cx.ring.utils.EximPanel.openAllFilesSettings(this)
+            }
+            .setNegativeButton(R.string.sk_files_access_later) { _, _ -> skFilesAnswered = true }
+            .setOnCancelListener { skFilesAnswered = true }
+            .showThemed()
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -632,6 +681,11 @@ class HomeActivity : AppCompatActivity(), ContactPickerFragment.OnContactedPicke
                         startActivity(Intent(this, AccountWizardActivity::class.java).apply {
                             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
                         })
+                    }
+                    // without an account the first-run pages come first
+                    if (accounts.isNotEmpty() && !skAccountsKnown) {
+                        skAccountsKnown = true
+                        askFilesSoon(hasWindowFocus())
                     }
                     for (account in accounts) {
                         if (account.needsMigration()) {
@@ -953,6 +1007,8 @@ class HomeActivity : AppCompatActivity(), ContactPickerFragment.OnContactedPicke
         private const val PREFS_NOTIF_PERM = "notif_permission"
         private const val PREF_NOTIF_PERM_ASKED = "asked_once"
         private const val STATE_NOTIF_PROMPT_SHOWN = "notif_permission_prompt_shown"
+        private const val STATE_SK_FILES_ANSWERED = "sk_files_answered"
+        private const val STATE_SK_BY_HAND = "sk_by_hand"
         private const val CONVERSATIONS_CATEGORY = "conversations"
         val shareIntentSanitizer = IntentSanitizer.Builder()
             .allowAction(Intent.ACTION_SEND)
@@ -969,6 +1025,7 @@ class HomeActivity : AppCompatActivity(), ContactPickerFragment.OnContactedPicke
             }
             .allowExtra(Intent.EXTRA_TITLE, String::class.java)
             .allowExtra(Intent.EXTRA_SUBJECT, String::class.java)
+            .allowExtra(cx.ring.sk.SkSendActivity.EXTRA_INSIDE, String::class.java) // SK-OWNSHARE
             .allowExtra(ConversationPath.KEY_ACCOUNT_ID, String::class.java)
             .allowExtra(ConversationPath.KEY_CONVERSATION_URI, String::class.java)
             .allowExtra(ShortcutManagerCompat.EXTRA_SHORTCUT_ID, String::class.java)

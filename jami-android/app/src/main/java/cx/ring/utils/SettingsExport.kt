@@ -141,7 +141,8 @@ object SettingsExport {
         // The automation token must NEVER travel in a backup ZIP (保存復元 contract §2) — it is a
         // live credential; a restored backup regenerates one lazily. Everything else exports.
         Cat.AUTOMATION -> mapOf(P_AUTOMATION to { k: String -> k != "token" }, P_PROTECTED to null)
-        Cat.APP -> mapOf(P_APP to null, P_VIDEO to null, P_DECLINE to null, P_UI to { k: String -> k in APP_UI_KEYS })
+        Cat.APP -> mapOf(P_APP to null, P_VIDEO to null, P_DECLINE to null, P_UI to { k: String -> k in APP_UI_KEYS },
+            cx.ring.sk.SkFiles.PREFS to { k: String -> k !in cx.ring.sk.SkFiles.LOCAL_KEYS })
     }
 
     // --- export -------------------------------------------------------------------------------

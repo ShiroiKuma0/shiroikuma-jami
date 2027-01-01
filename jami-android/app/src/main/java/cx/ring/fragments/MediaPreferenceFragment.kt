@@ -115,7 +115,7 @@ class MediaPreferenceFragment : BasePreferenceFragment<MediaPreferencePresenter>
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
         intent.addCategory(Intent.CATEGORY_OPENABLE)
         intent.type = "audio/*"
-        startActivityForResult(intent, SELECT_RINGTONE_PATH)
+        startActivityForResult(cx.ring.sk.SkFiles.own(requireContext(), intent, R.string.sk_fd_for_ringtone), SELECT_RINGTONE_PATH)
     }
 
     override fun refresh(account: Account) {

@@ -321,7 +321,7 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
     private var swipeHelper: ItemTouchHelper? = null
 
     private val pickMultipleMedia =
-        registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(8)) { uris ->
+        registerForActivityResult(cx.ring.sk.SkPickManyMedia(8, R.string.sk_fd_for_send_media)) { uris ->
             val path = ConversationPath.fromBundle(arguments) ?: return@registerForActivityResult
             shareIntentHandler.sendUris(path, uris, attachmentReplyTarget)
         }
@@ -1222,7 +1222,7 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
         binding.selectionJamiShare.alpha = if (count > 0) 1f else 0.4f
     }
 
-    // Forward the selection — pictures, files and texts, in conversation order — through the
+    // Forward the selection — pictures, files and texts, in the order of marking — through the
     // in-app share picker: the same route as the single-message 白い熊 GNU Jami share.
     private fun shareSelectedMessages() {
         try {
@@ -1554,7 +1554,7 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
         intent.addCategory(Intent.CATEGORY_OPENABLE)
         intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
         intent.type = "*/*"
-        startActivityForResult(intent, REQUEST_CODE_FILE_PICKER)
+        startActivityForResult(cx.ring.sk.SkFiles.own(requireContext(), intent, R.string.sk_fd_for_send), REQUEST_CODE_FILE_PICKER)
     }
 
     private fun openGallery() {
@@ -1861,10 +1861,10 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
     }
 
     override fun shareText(body: String) {
-        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+        cx.ring.sk.SkShare.show(requireActivity(), Intent(Intent.ACTION_SEND).apply {
             putExtra(Intent.EXTRA_TEXT, body)
             type = "text/plain"
-        }, null))
+        })
     }
 
     override fun initPresenter(presenter: ConversationPresenter) {
@@ -2329,7 +2329,7 @@ class ConversationFragment : BaseSupportFragment<ConversationPresenter, Conversa
                 addCategory(Intent.CATEGORY_OPENABLE)
                 putExtra(Intent.EXTRA_TITLE, file.displayName)
             }
-            startActivityForResult(downloadFileIntent, REQUEST_CODE_SAVE_FILE)
+            startActivityForResult(cx.ring.sk.SkFiles.own(requireContext(), downloadFileIntent, R.string.sk_fd_for_received), REQUEST_CODE_SAVE_FILE)
         } catch (e: Exception) {
             Log.i(TAG, "No app detected for saving files.")
             val directory = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)

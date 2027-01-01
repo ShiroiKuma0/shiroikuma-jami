@@ -266,7 +266,7 @@ object AndroidFileUtils {
         File.createTempFile("video_${dateFormat.format(Date())}_", ".mp4", getTempShareDir(context))
 
     fun createLogFile(context: Context): File =
-        File.createTempFile("log_${dateFormat.format(Date())}_", ".log", getTempShareDir(context))
+        File.createTempFile("log_${dateFormat.format(Date())}_", ".txt", getTempShareDir(context))
 
     /**
      * Copies a file from a uri whether locally on a remote location to the local cache
@@ -556,11 +556,11 @@ object AndroidFileUtils {
     fun shareFile(c: Context, uri: Uri, displayName: String? = null) {
         val name = displayName ?: uri.getQueryParameter("displayName") ?: ""
         try {
-            c.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+            cx.ring.sk.SkShare.show(c, Intent(Intent.ACTION_SEND).apply {
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 setDataAndType(uri, c.contentResolver.getType(uri.buildUpon().appendPath(name).build()))
                 putExtra(Intent.EXTRA_STREAM, uri)
-            }, null))
+            })
         } catch (e: Exception) {
             Log.w(TAG, "Error sharing file", e)
         }

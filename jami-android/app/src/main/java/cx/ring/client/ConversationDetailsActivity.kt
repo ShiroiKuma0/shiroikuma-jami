@@ -122,7 +122,7 @@ class ConversationDetailsActivity : AppCompatActivity(), ContactPickerFragment.O
         }
     }
 
-    private val galleryResultLauncher = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+    private val galleryResultLauncher = registerForActivityResult(cx.ring.sk.SkPickMedia(R.string.sk_fd_for_conversation)) { uri ->
         if (uri != null)
             updatePhoto(uri)
     }

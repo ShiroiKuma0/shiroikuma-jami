@@ -39,18 +39,20 @@ class AddEditExposedServiceDialog(
     private var selectedDirectoryUri: String = ""
     private var binding: DialogAddEditExposedServiceBinding? = null
 
-    private val pickDirectory = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+    private val pickDirectory = registerForActivityResult(cx.ring.sk.SkPickDirectory(R.string.sk_fd_for_shared)) { uri ->
         uri ?: return@registerForActivityResult
         Log.i(TAG, "pickDirectory: uri='$uri'")
 
         // Persist read permission across app restarts
-        requireContext().contentResolver.takePersistableUriPermission(
+        // (our own dialog answers with a plain path, which the server reads directly)
+        val plain = uri.path?.takeIf { uri.scheme == "file" }
+        if (plain == null) requireContext().contentResolver.takePersistableUriPermission(
             uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
         )
 
-        selectedDirectoryUri = uri.toString()
+        selectedDirectoryUri = plain ?: uri.toString()
 
-        val displayPath = uri.path
+        val displayPath = plain ?: uri.path
             ?.substringAfterLast(':')   // e.g. "/tree/primary:Download/site" → "Download/site"
             ?.ifEmpty { uri.toString() }
             ?: uri.toString()

@@ -239,7 +239,7 @@ object DiagFiles {
     /** Copies every diag file into a new “<yyyy-MM-dd_HH-mm-ss>_jami-diag” subdirectory of [tree].
      *  Returns (subdirectory name, files copied). Off the main thread. */
     fun export(c: Context, tree: Uri): Pair<String, Int> {
-        val root = DocumentFile.fromTreeUri(c, tree)
+        val root = if (tree.scheme == "file") DocumentFile.fromFile(File(tree.path!!)) else DocumentFile.fromTreeUri(c, tree)
         check(root != null && root.canWrite()) { c.getString(R.string.sk_misc_diag_export_not_writable) }
         val name = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Date()) + "_jami-diag"
         val sub = root.createDirectory(name) ?: error(c.getString(R.string.sk_misc_diag_export_create_failed, name))
@@ -257,6 +257,7 @@ object DiagFiles {
 
     /** “/sdcard/tmp” for a tree on the phone's own storage, else the tree's document id. */
     fun treeLabel(tree: Uri): String = runCatching {
+        if (tree.scheme == "file") return@runCatching tree.path!!.replaceFirst("/storage/emulated/0", "/sdcard")
         val id = android.provider.DocumentsContract.getTreeDocumentId(tree)
         if (id.startsWith("primary:")) "/sdcard/" + id.removePrefix("primary:") else id
     }.getOrDefault(tree.toString())
