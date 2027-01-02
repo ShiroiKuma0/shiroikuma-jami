@@ -323,7 +323,13 @@ class AvatarDrawable : Drawable {
     }
 
     fun update(contact: ContactViewModel) {
-        avatarText = convertNameToAvatarText(contact.profile.displayName)
+        // shiroikuma: the same name as in Builder.withContact. With the profile name alone, a contact
+        // that has only a registered name lost its letter here and was left as an empty black circle.
+        val name = contact.profile.displayName.let { if (it.isNullOrEmpty()) contact.registeredName else it }
+        convertNameToAvatarText(name?.trim())?.let { text ->
+            avatarText = text
+            workspace[0]?.let { setAvatarTextValues(it.width, it.height) }
+        }
         contact.profile.avatar?.let { photo ->
             bitmaps?.set(0, photo as Bitmap)
         }
