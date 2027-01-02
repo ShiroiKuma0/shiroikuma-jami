@@ -7,6 +7,16 @@ listed is built on top of stock.
 
 ---
 
+## 20261230-01+2026-12-31.17-06.g3e344604+002 — 2027-01-02
+
+### 白い熊 GNU Jami
+
+- The sender's small avatar beside a message keeps its letter. For a contact without a profile name, which goes by its registered name, it turned into an empty black circle.
+
+### Upstream GNU Jami 3e344604..3e344604
+
+Nothing new: the same upstream commit as in the release before.
+
 ## 20261230-01+2026-12-31.17-06.g3e344604+001 — 2027-01-01
 
 ### 白い熊 GNU Jami
